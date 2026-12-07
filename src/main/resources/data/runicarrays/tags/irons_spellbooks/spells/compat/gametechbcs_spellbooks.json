@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "gametechbcs_spellbooks:acid_rain",
+      "required": false
+    },
+    {
+      "id": "gametechbcs_spellbooks:blackout",
+      "required": false
+    },
+    {
+      "id": "gametechbcs_spellbooks:crimson_downpour",
+      "required": false
+    },
+    {
+      "id": "gametechbcs_spellbooks:ensnare",
+      "required": false
+    },
+    {
+      "id": "gametechbcs_spellbooks:shatterpoint",
+      "required": false
+    }
+  ]
+}

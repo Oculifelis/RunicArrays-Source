@@ -1,0 +1,6 @@
+{
+  "item": "minecraft:potion",
+  "potion": "irons_spellbooks:instant_mana_one",
+  "mana": 200,
+  "remainder": "minecraft:glass_bottle"
+}

@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "prismatic_anomaly:acidic_sigil",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:gravity_carousel",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:kaleidoscope_cataclysm",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:maw_of_the_festival",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:prism_barrage",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:prism_crush",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:rift_javelin",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:silk_moths",
+      "required": false
+    },
+    {
+      "id": "prismatic_anomaly:starshard_volley",
+      "required": false
+    }
+  ]
+}

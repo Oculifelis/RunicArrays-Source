@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "tunes_n_tomes:chord_blast",
+      "required": false
+    },
+    {
+      "id": "tunes_n_tomes:clamor_note",
+      "required": false
+    },
+    {
+      "id": "tunes_n_tomes:crescendo",
+      "required": false
+    },
+    {
+      "id": "tunes_n_tomes:fortissimo",
+      "required": false
+    },
+    {
+      "id": "tunes_n_tomes:slumber_note",
+      "required": false
+    }
+  ]
+}

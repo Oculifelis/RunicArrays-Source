@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "hydromancy:abyssal_anchor",
+      "required": false
+    },
+    {
+      "id": "hydromancy:deep_eruption",
+      "required": false
+    },
+    {
+      "id": "hydromancy:final_wave",
+      "required": false
+    },
+    {
+      "id": "hydromancy:short_swirl",
+      "required": false
+    },
+    {
+      "id": "hydromancy:tidal_nova",
+      "required": false
+    },
+    {
+      "id": "hydromancy:tide_whip",
+      "required": false
+    },
+    {
+      "id": "hydromancy:water_bolt",
+      "required": false
+    },
+    {
+      "id": "hydromancy:water_missiles",
+      "required": false
+    },
+    {
+      "id": "hydromancy:whirlpool",
+      "required": false
+    }
+  ]
+}

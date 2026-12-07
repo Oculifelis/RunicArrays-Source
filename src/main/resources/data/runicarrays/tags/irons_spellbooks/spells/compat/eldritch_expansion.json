@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "eldritch_expansion:gravehook",
+      "required": false
+    },
+    {
+      "id": "eldritch_expansion:null_rend",
+      "required": false
+    },
+    {
+      "id": "eldritch_expansion:the_unbinding",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "magic_realms:slime_rain",
+      "required": false
+    }
+  ]
+}

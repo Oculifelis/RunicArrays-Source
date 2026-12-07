@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:lightning",
+  "texture": "runicarrays:textures/vfx/circle_lightning.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#7B8CFF",
+  "secondary_color": "#E8EEFF",
+  "core_color": "#FFF07A",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 1.45,
+  "ring_scale": 1.35
+}

@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "iss_magicfromtheeast:bagua_array_circle",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:bone_hands",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:dragon_glide",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:jade_bullet",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:jade_judgement",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:nephrite_slash",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:phantom_charge",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:soul_burst",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:soul_catalyst",
+      "required": false
+    },
+    {
+      "id": "iss_magicfromtheeast:splitting_shuriken",
+      "required": false
+    }
+  ]
+}

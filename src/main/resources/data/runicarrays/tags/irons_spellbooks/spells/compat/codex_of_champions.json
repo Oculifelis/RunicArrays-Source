@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "codex_of_champions:petal_blizzard",
+      "required": false
+    }
+  ]
+}

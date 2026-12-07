@@ -1,0 +1,129 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "somakespells:abyssal_burn",
+      "required": false
+    },
+    {
+      "id": "somakespells:abyssal_orbs",
+      "required": false
+    },
+    {
+      "id": "somakespells:axe_cleave",
+      "required": false
+    },
+    {
+      "id": "somakespells:conductive_detonator",
+      "required": false
+    },
+    {
+      "id": "somakespells:crawling_current",
+      "required": false
+    },
+    {
+      "id": "somakespells:crimson_depths",
+      "required": false
+    },
+    {
+      "id": "somakespells:desert_wrath",
+      "required": false
+    },
+    {
+      "id": "somakespells:eruption",
+      "required": false
+    },
+    {
+      "id": "somakespells:firestorm_vortex",
+      "required": false
+    },
+    {
+      "id": "somakespells:fragmented_requiem",
+      "required": false
+    },
+    {
+      "id": "somakespells:funeral_bloom",
+      "required": false
+    },
+    {
+      "id": "somakespells:halberd_strike",
+      "required": false
+    },
+    {
+      "id": "somakespells:incinerator_judgment",
+      "required": false
+    },
+    {
+      "id": "somakespells:inverted_sea",
+      "required": false
+    },
+    {
+      "id": "somakespells:jingle_bell",
+      "required": false
+    },
+    {
+      "id": "somakespells:lightning_ball",
+      "required": false
+    },
+    {
+      "id": "somakespells:lightning_dance",
+      "required": false
+    },
+    {
+      "id": "somakespells:lightning_field",
+      "required": false
+    },
+    {
+      "id": "somakespells:lightning_lash",
+      "required": false
+    },
+    {
+      "id": "somakespells:lightning_spear",
+      "required": false
+    },
+    {
+      "id": "somakespells:lightning_swarm",
+      "required": false
+    },
+    {
+      "id": "somakespells:phantom_barrage",
+      "required": false
+    },
+    {
+      "id": "somakespells:pumpkin_bomb",
+      "required": false
+    },
+    {
+      "id": "somakespells:resonant_pulse",
+      "required": false
+    },
+    {
+      "id": "somakespells:sea_serpent_jet",
+      "required": false
+    },
+    {
+      "id": "somakespells:tidal_grasp",
+      "required": false
+    },
+    {
+      "id": "somakespells:tsunami",
+      "required": false
+    },
+    {
+      "id": "somakespells:water_ball",
+      "required": false
+    },
+    {
+      "id": "somakespells:water_spear",
+      "required": false
+    },
+    {
+      "id": "somakespells:withered_heart",
+      "required": false
+    },
+    {
+      "id": "somakespells:withered_rose_vortex",
+      "required": false
+    }
+  ]
+}

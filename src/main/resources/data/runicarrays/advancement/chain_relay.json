@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "runicarrays:chain_relay"
+    },
+    "title": {
+      "translate": "advancement.runicarrays.chain_relay.title"
+    },
+    "description": {
+      "translate": "advancement.runicarrays.chain_relay.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "runicarrays:chain_relay"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runicarrays:spell_pylon"
+}

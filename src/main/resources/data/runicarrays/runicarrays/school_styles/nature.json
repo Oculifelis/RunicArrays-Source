@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:nature",
+  "texture": "runicarrays:textures/vfx/circle_nature.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#4ADE80",
+  "secondary_color": "#BBF7D0",
+  "core_color": "#FFE8A0",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 0.95,
+  "ring_scale": 1.35
+}

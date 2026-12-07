@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "facing=up,floating=false": {
+      "model": "runicarrays:block/spell_circle_node"
+    },
+    "facing=down,floating=false": {
+      "model": "runicarrays:block/spell_circle_node",
+      "x": 180
+    },
+    "facing=north,floating=false": {
+      "model": "runicarrays:block/spell_circle_node",
+      "x": 90
+    },
+    "facing=south,floating=false": {
+      "model": "runicarrays:block/spell_circle_node",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,floating=false": {
+      "model": "runicarrays:block/spell_circle_node",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,floating=false": {
+      "model": "runicarrays:block/spell_circle_node",
+      "x": 90,
+      "y": 270
+    },
+    "facing=up,floating=true": {
+      "model": "runicarrays:block/spell_circle_node_floating_base"
+    },
+    "facing=down,floating=true": {
+      "model": "runicarrays:block/spell_circle_node_floating_base",
+      "x": 180
+    },
+    "facing=north,floating=true": {
+      "model": "runicarrays:block/spell_circle_node_floating_base",
+      "x": 90
+    },
+    "facing=south,floating=true": {
+      "model": "runicarrays:block/spell_circle_node_floating_base",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east,floating=true": {
+      "model": "runicarrays:block/spell_circle_node_floating_base",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west,floating=true": {
+      "model": "runicarrays:block/spell_circle_node_floating_base",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "esoteric_spell:crash_magic",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:element_slash",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:esoteric_missile",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:esoteric_shackle",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:finale_magic",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:impact_magic",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:laser_magic",
+      "required": false
+    },
+    {
+      "id": "esoteric_spell:storm_magic",
+      "required": false
+    }
+  ]
+}

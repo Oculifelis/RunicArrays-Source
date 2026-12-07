@@ -1,0 +1,352 @@
+package dev.oculifelis.runicarrays.block.entity;
+
+import dev.oculifelis.runicarrays.data.ArraySpells;
+import dev.oculifelis.runicarrays.config.RAConfig;
+import dev.oculifelis.runicarrays.data.RADataReload;
+import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
+import dev.oculifelis.runicarrays.network.RANetwork;
+import dev.oculifelis.runicarrays.registry.RABlockEntities;
+import dev.oculifelis.runicarrays.registry.RAEntities;
+import dev.oculifelis.runicarrays.registry.RATags;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
+import io.redspace.ironsspellbooks.api.spells.SpellData;
+import io.redspace.ironsspellbooks.api.spells.SpellSlot;
+import io.redspace.ironsspellbooks.item.SpellBook;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggerable {
+    public enum TargetMode {
+        HOSTILE, BOSS, ALLY, CHAIN_ONLY;
+        public TargetMode next() {
+            TargetMode[] vals = values();
+            return vals[(ordinal() + 1) % vals.length];
+        }
+    }
+
+    private ItemStack storedScroll = ItemStack.EMPTY;
+    @Nullable
+    private ResourceLocation imprintedSpellId;
+    private int imprintedSpellLevel = 1;
+    private int bookSlotCursor = 0;
+    private TargetMode targetMode = TargetMode.HOSTILE;
+    @Nullable
+    private UUID ownerUuid;
+    @Nullable
+    private BlockPos linkedWellPos;
+    @Nullable
+    private BlockPos chainTargetPos;
+    private int cooldownTicks = 0;
+    private long clientBloomTick = -100;
+
+    public SpellPylonBlockEntity(BlockPos pos, BlockState state) {
+        super(RABlockEntities.SPELL_PYLON.get(), pos, state);
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, SpellPylonBlockEntity be) {
+        if (!(level instanceof ServerLevel sl)) return;
+        if (be.cooldownTicks > 0) {
+            be.cooldownTicks--;
+            be.setChanged();
+            return;
+        }
+        if (be.targetMode == TargetMode.CHAIN_ONLY) return;
+        AbstractSpell spell = be.getActiveSpell();
+        if (spell == null || spell == SpellRegistry.none()) return;
+        RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
+        if (!ArraySpells.accepts(spell, be.targetMode == TargetMode.ALLY)) return;
+        float cost = (float) (spell.getManaCost(be.imprintedSpellLevel) * RAConfig.MANA_COST_MULTIPLIER.get() * beh.manaMultiplier());
+        if (!ArrayMana.canPay(sl, pos, be.resolveWell(sl), be.ownerUuid, cost)) return;
+
+        LivingEntity target = be.findTarget(sl, beh.range());
+        if (target != null) {
+            be.castSpellAt(sl, target.getEyePosition(), target, RAConfig.MAX_CHAIN_DEPTH.get());
+        }
+    }
+
+    private boolean isFriendly(ServerLevel level, LivingEntity entity) {
+        if (ownerUuid == null) return false;
+        Player owner = level.getPlayerByUUID(ownerUuid);
+        return ownerUuid.equals(entity.getUUID()) || (owner != null && owner.isAlliedTo(entity));
+    }
+
+    @Nullable
+    private LivingEntity findTarget(ServerLevel level, float range) {
+        AABB box = new AABB(worldPosition).inflate(range);
+        List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box, e -> {
+            if (e.distanceToSqr(Vec3.atCenterOf(worldPosition)) > range * range) return false;
+            if (!e.isAlive() || e.isInvisible() || e instanceof ArrayCasterEntity) return false;
+            if (e.getType().is(RATags.PYLON_IGNORED)) return false;
+            if (targetMode == TargetMode.ALLY) {
+                return e instanceof Player && isFriendly(level, e);
+            }
+            if (isFriendly(level, e) && !RAConfig.ALLOW_FRIENDLY_FIRE.get()) {
+                return false;
+            }
+            if (targetMode == TargetMode.BOSS) {
+                return e.getType().is(RATags.PYLON_PRIORITY) || e.getMaxHealth() >= 100.0f;
+            }
+            return e instanceof Enemy || e.getType().is(RATags.PYLON_PRIORITY);
+        });
+        if (candidates.isEmpty()) return null;
+        Vec3 origin = Vec3.atCenterOf(worldPosition);
+        candidates.sort(Comparator
+                .comparing((LivingEntity e) -> !e.getType().is(RATags.PYLON_PRIORITY))
+                .thenComparingDouble(e -> e.distanceToSqr(origin)));
+        return candidates.get(0);
+    }
+
+    @Override
+    public boolean triggerFromChain(int remainingDepth, @Nullable BlockPos sourcePos) {
+        if (!(level instanceof ServerLevel sl) || remainingDepth <= 0 || cooldownTicks > 0) return false;
+        AbstractSpell spell = getActiveSpell();
+        if (spell == null || spell == SpellRegistry.none()) return false;
+        RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
+        if (!ArraySpells.accepts(spell, targetMode == TargetMode.ALLY)) return false;
+
+        LivingEntity target = findTarget(sl, beh.range());
+        if (targetMode == TargetMode.ALLY && target == null) return false;
+        Vec3 aim = target != null ? target.getEyePosition() : Vec3.atCenterOf(worldPosition).add(0, 1.4, 2.0);
+        return castSpellAt(sl, aim, target, remainingDepth - 1);
+    }
+
+    public boolean castSpellAt(ServerLevel sl, Vec3 aimTarget, @Nullable LivingEntity target, int remainingDepth) {
+        AbstractSpell spell = getActiveSpell();
+        if (spell == null || spell == SpellRegistry.none()) return false;
+        RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
+        if (!ArraySpells.accepts(spell, targetMode == TargetMode.ALLY)) return false;
+
+        float manaCost = (float) (spell.getManaCost(imprintedSpellLevel) * RAConfig.MANA_COST_MULTIPLIER.get() * beh.manaMultiplier());
+        ArcaneWellBlockEntity well = resolveWell(sl);
+        if (!ArrayMana.canPay(sl, worldPosition, well, ownerUuid, manaCost)) return false;
+
+        if (targetMode == TargetMode.ALLY && (target == null || !isFriendly(sl, target))) return false;
+        Vec3 castOrigin = Vec3.atCenterOf(worldPosition).add(0, 1.15, 0);
+        Vec3 lookDir = aimTarget.subtract(castOrigin);
+        if (lookDir.lengthSqr() < 1e-4) lookDir = new Vec3(0, 0, 1);
+
+        ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
+        if (caster == null) return false;
+        caster.setOwnerUuid(ownerUuid);
+        caster.setAllyCast(targetMode == TargetMode.ALLY);
+        boolean ok = caster.castAt(sl, castOrigin, lookDir, spell, imprintedSpellLevel, target);
+        if (!ok) {
+            cooldownTicks = 20;
+            setChanged();
+            return false;
+        }
+        ArrayMana.pay(sl, worldPosition, well, ownerUuid, manaCost);
+        setChanged();
+
+        int baseCd = Math.max(20, spell.getSpellCooldown());
+        cooldownTicks = Math.max(10, (int) (baseCd * RAConfig.COOLDOWN_MULTIPLIER.get() * beh.cooldownMultiplier()));
+
+        var style = RADataReload.getSchoolStyle(RADataReload.schoolOf(spell));
+        PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
+                new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
+
+        if (chainTargetPos != null && remainingDepth > 0 && sl.isLoaded(chainTargetPos)) {
+            if (sl.getBlockEntity(chainTargetPos) instanceof IChainTriggerable next) {
+                next.triggerFromChain(remainingDepth, worldPosition);
+            }
+        }
+        return true;
+    }
+
+    @Nullable
+    private ArcaneWellBlockEntity resolveWell(ServerLevel sl) {
+        int range = RAConfig.WELL_LINK_RANGE.get();
+        if (linkedWellPos != null && linkedWellPos.distSqr(worldPosition) <= (double) range * range && sl.isLoaded(linkedWellPos)) {
+            if (sl.getBlockEntity(linkedWellPos) instanceof ArcaneWellBlockEntity well) return well;
+        }
+        return null;
+    }
+
+    public boolean handleInteract(Player player, ItemStack held, boolean sneaking) {
+        if (level == null || level.isClientSide) return true;
+        if (ownerUuid == null) ownerUuid = player.getUUID();
+
+        // Imprint from Spellbook (does NOT consume book)
+        if (held.getItem() instanceof SpellBook && ISpellContainer.isSpellContainer(held)) {
+            List<SpellSlot> slots = ISpellContainer.get(held).getActiveSpells();
+            if (!slots.isEmpty()) {
+                SpellSlot slot = slots.get(bookSlotCursor % slots.size());
+                bookSlotCursor = (bookSlotCursor + 1) % slots.size();
+                if (!ArraySpells.canLoad(slot.getSpell())) {
+                    player.displayClientMessage(Component.translatable("message.runicarrays.unsupported"), true);
+                    return true;
+                }
+                if (!storedScroll.isEmpty()) {
+                    if (!player.getInventory().add(storedScroll.copy())) player.drop(storedScroll.copy(), false);
+                    storedScroll = ItemStack.EMPTY;
+                }
+                selectCompatibleMode(slot.getSpell());
+                imprintedSpellId = slot.getSpell().getSpellResource();
+                imprintedSpellLevel = Math.max(1, slot.getLevel());
+                syncToClient();
+                level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.7f, 1.3f);
+                player.displayClientMessage(Component.translatable("message.runicarrays.imprinted",
+                        slot.getSpell().getDisplayName(player), imprintedSpellLevel), true);
+                return true;
+            }
+        }
+
+        // Slot a Scroll
+        if (!held.isEmpty() && ISpellContainer.isSpellContainer(held)) {
+            SpellData data = ISpellContainer.get(held).getSpellAtIndex(0);
+            if (data != null && data != SpellData.EMPTY && data.getSpell() != SpellRegistry.none()) {
+                if (!ArraySpells.canLoad(data.getSpell())) {
+                    player.displayClientMessage(Component.translatable("message.runicarrays.unsupported"), true);
+                    return true;
+                }
+                if (!storedScroll.isEmpty()) {
+                    if (!player.getInventory().add(storedScroll.copy())) player.drop(storedScroll.copy(), false);
+                }
+                storedScroll = held.copyWithCount(1);
+                if (!player.getAbilities().instabuild) held.shrink(1);
+                selectCompatibleMode(data.getSpell());
+                imprintedSpellId = data.getSpell().getSpellResource();
+                imprintedSpellLevel = Math.max(1, data.getLevel());
+                syncToClient();
+                level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.7f, 1.4f);
+                player.displayClientMessage(Component.translatable("message.runicarrays.imprinted",
+                        data.getSpell().getDisplayName(player), imprintedSpellLevel), true);
+                return true;
+            }
+        }
+
+        // Sneak + empty hand: pop scroll / clear imprint
+        if (sneaking && held.isEmpty()) {
+            if (!storedScroll.isEmpty()) {
+                if (!player.getInventory().add(storedScroll.copy())) player.drop(storedScroll.copy(), false);
+                storedScroll = ItemStack.EMPTY;
+            }
+            imprintedSpellId = null;
+            imprintedSpellLevel = 1;
+            syncToClient();
+            return true;
+        }
+        return false;
+    }
+
+    private void selectCompatibleMode(AbstractSpell spell) {
+        if (!ArraySpells.accepts(spell, false)) targetMode = TargetMode.ALLY;
+        else if (targetMode == TargetMode.ALLY && !ArraySpells.accepts(spell, true)) targetMode = TargetMode.HOSTILE;
+    }
+
+    public void cycleTargetMode(Player player) {
+        targetMode = targetMode.next();
+        syncToClient();
+        player.displayClientMessage(Component.translatable("message.runicarrays.target_mode", targetMode.name()), true);
+    }
+
+    public void setImprintedSpellDirect(ResourceLocation spellId, int spellLevel) {
+        this.imprintedSpellId = spellId;
+        this.imprintedSpellLevel = Math.max(1, spellLevel);
+        syncToClient();
+    }
+
+    public void setOwnerUuid(@Nullable UUID uuid) { this.ownerUuid = uuid; setChanged(); }
+    public void setLinkedWellPos(@Nullable BlockPos pos) { this.linkedWellPos = pos; syncToClient(); }
+    public void setChainTargetPos(@Nullable BlockPos pos) { this.chainTargetPos = pos; syncToClient(); }
+    @Nullable public BlockPos getLinkedWellPos() { return linkedWellPos; }
+    @Nullable public BlockPos getChainTargetPos() { return chainTargetPos; }
+    @Nullable public ResourceLocation getImprintedSpellId() { return imprintedSpellId; }
+    public int getImprintedSpellLevel() { return imprintedSpellLevel; }
+    public ItemStack getStoredScroll() { return storedScroll; }
+    public TargetMode getTargetMode() { return targetMode; }
+
+    @Nullable
+    public AbstractSpell getActiveSpell() {
+        return imprintedSpellId != null ? SpellRegistry.getSpell(imprintedSpellId) : null;
+    }
+
+    public void triggerClientBloom() {
+        if (level != null) clientBloomTick = level.getGameTime();
+    }
+
+    public float getClientBloomFactor(float partialTick) {
+        if (level == null) return 0f;
+        float age = (level.getGameTime() - clientBloomTick) + partialTick;
+        if (age < 0 || age > 18f) return 0f;
+        return 1.0f - (age / 18f);
+    }
+
+    public void syncToClient() {
+        if (level != null && !level.isClientSide) {
+            setChanged();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putInt("Cooldown", cooldownTicks);
+        if (!storedScroll.isEmpty()) tag.put("StoredScroll", storedScroll.save(registries));
+        if (imprintedSpellId != null) tag.putString("SpellId", imprintedSpellId.toString());
+        tag.putInt("SpellLevel", imprintedSpellLevel);
+        tag.putString("TargetMode", targetMode.name());
+        if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
+        if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
+        if (chainTargetPos != null) tag.put("ChainPos", NbtUtils.writeBlockPos(chainTargetPos));
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        cooldownTicks = Math.max(0, tag.getInt("Cooldown"));
+        storedScroll = tag.contains("StoredScroll") ? ItemStack.parseOptional(registries, tag.getCompound("StoredScroll")) : ItemStack.EMPTY;
+        imprintedSpellId = tag.contains("SpellId") ? ResourceLocation.tryParse(tag.getString("SpellId")) : null;
+        imprintedSpellLevel = Math.max(1, tag.getInt("SpellLevel"));
+        try {
+            targetMode = TargetMode.valueOf(tag.getString("TargetMode"));
+        } catch (Exception e) {
+            targetMode = TargetMode.HOSTILE;
+        }
+        ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        linkedWellPos = tag.contains("WellPos") ? NbtUtils.readBlockPos(tag, "WellPos").orElse(null) : null;
+        chainTargetPos = tag.contains("ChainPos") ? NbtUtils.readBlockPos(tag, "ChainPos").orElse(null) : null;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        saveAdditional(tag, registries);
+        return tag;
+    }
+
+    @Override
+    @Nullable
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

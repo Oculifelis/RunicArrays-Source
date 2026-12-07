@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ironsable:maelstrom",
+      "required": false
+    }
+  ]
+}

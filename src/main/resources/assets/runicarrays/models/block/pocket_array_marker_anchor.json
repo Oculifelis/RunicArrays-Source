@@ -1,0 +1,520 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "ghost": "runicarrays:block/pocket_array_marker/ghost",
+    "particle": "runicarrays:block/pocket_array_marker/ghost"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        1,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            12,
+            14,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            2,
+            14,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            4,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            12,
+            15,
+            14,
+            16
+          ]
+        }
+      },
+      "name": "anchor_ring_n"
+    },
+    {
+      "from": [
+        2,
+        0,
+        12
+      ],
+      "to": [
+        14,
+        1,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            2,
+            14,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            12,
+            14,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            12,
+            15,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            4,
+            16
+          ]
+        }
+      },
+      "name": "anchor_ring_s"
+    },
+    {
+      "from": [
+        2,
+        0,
+        4
+      ],
+      "to": [
+        4,
+        1,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            4,
+            4,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            4,
+            4,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            12,
+            15,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            4,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            4,
+            15,
+            12,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            4,
+            15,
+            12,
+            16
+          ]
+        }
+      },
+      "name": "anchor_ring_w"
+    },
+    {
+      "from": [
+        12,
+        0,
+        4
+      ],
+      "to": [
+        14,
+        1,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            12,
+            4,
+            14,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            12,
+            4,
+            14,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            2,
+            15,
+            4,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            12,
+            15,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            4,
+            15,
+            12,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            4,
+            15,
+            12,
+            16
+          ]
+        }
+      },
+      "name": "anchor_ring_e"
+    },
+    {
+      "from": [
+        7.25,
+        3,
+        7.25
+      ],
+      "to": [
+        8.75,
+        5,
+        8.75
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            7.25,
+            8.75,
+            8.75
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            7.25,
+            8.75,
+            8.75
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            11,
+            8.75,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            11,
+            8.75,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            11,
+            8.75,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            11,
+            8.75,
+            13
+          ]
+        }
+      },
+      "name": "anchor_shard_tip_low",
+      "rotation": {
+        "axis": "y",
+        "angle": 45,
+        "origin": [
+          8,
+          8.0,
+          8
+        ]
+      }
+    },
+    {
+      "from": [
+        6.5,
+        5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        11,
+        9.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            6.5,
+            6.5,
+            9.5,
+            9.5
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            6.5,
+            5,
+            9.5,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            6.5,
+            5,
+            9.5,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            6.5,
+            5,
+            9.5,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            6.5,
+            5,
+            9.5,
+            11
+          ]
+        }
+      },
+      "name": "anchor_shard_core",
+      "rotation": {
+        "axis": "y",
+        "angle": 45,
+        "origin": [
+          8,
+          8.0,
+          8
+        ]
+      }
+    },
+    {
+      "from": [
+        7.25,
+        11,
+        7.25
+      ],
+      "to": [
+        8.75,
+        13,
+        8.75
+      ],
+      "faces": {
+        "down": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            7.25,
+            8.75,
+            8.75
+          ]
+        },
+        "up": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            7.25,
+            8.75,
+            8.75
+          ]
+        },
+        "north": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            3,
+            8.75,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            3,
+            8.75,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            3,
+            8.75,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#ghost",
+          "uv": [
+            7.25,
+            3,
+            8.75,
+            5
+          ]
+        }
+      },
+      "name": "anchor_shard_tip_high",
+      "rotation": {
+        "axis": "y",
+        "angle": 45,
+        "origin": [
+          8,
+          8.0,
+          8
+        ]
+      }
+    }
+  ]
+}

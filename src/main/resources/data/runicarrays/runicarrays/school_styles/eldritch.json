@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:eldritch",
+  "texture": "runicarrays:textures/vfx/circle_eldritch.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#1FC4AE",
+  "secondary_color": "#7AF7E4",
+  "core_color": "#B4FFEE",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 0.8,
+  "ring_scale": 1.45
+}

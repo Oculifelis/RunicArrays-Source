@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "wind_spellbooks:tornado",
+      "required": false
+    },
+    {
+      "id": "wind_spellbooks:wind_blade",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+package dev.oculifelis.runicarrays.item;
+
+import dev.oculifelis.runicarrays.data.ArraySpells;
+import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.ArrayDeque;
+import dev.oculifelis.runicarrays.block.entity.PocketArrayMarkerBlockEntity;
+import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
+import dev.oculifelis.runicarrays.block.entity.SpellPylonBlockEntity;
+import dev.oculifelis.runicarrays.config.RAConfig;
+import dev.oculifelis.runicarrays.registry.RABlocks;
+import dev.oculifelis.runicarrays.registry.RADataComponents;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.network.SyncManaPacket;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
+
+public class PocketArrayItem extends Item {
+    public PocketArrayItem(Properties props) { super(props); }
+
+    @Override
+    public InteractionResult useOn(UseOnContext ctx) {
+        Level level = ctx.getLevel();
+        BlockPos clicked = ctx.getClickedPos();
+        Player player = ctx.getPlayer();
+        ItemStack stack = ctx.getItemInHand();
+        if (player == null) return InteractionResult.PASS;
+
+        // Sneak-click a built Spell Pylon or Spell Circle to snapshot up to 3 linked spells
+        if (player.isShiftKeyDown()) {
+            BlockEntity be = level.getBlockEntity(clicked);
+            if (be instanceof SpellPylonBlockEntity || be instanceof SpellCircleNodeBlockEntity) {
+                if (!level.isClientSide) {
+                    ListTag entries = new ListTag();
+                    var pending = new ArrayDeque<BlockPos>();
+                    var visited = new HashSet<BlockPos>();
+                    pending.add(clicked);
+                    while (!pending.isEmpty() && entries.size() < 3 && visited.size() < 64) {
+                        BlockPos cursor = pending.removeFirst();
+                        if (!visited.add(cursor) || !level.isLoaded(cursor)) continue;
+                        BlockEntity node = level.getBlockEntity(cursor);
+                        ResourceLocation spellId = null;
+                        int spellLevel = 1;
+                        BlockPos next = null;
+                        if (node instanceof SpellPylonBlockEntity p) {
+                            spellId = p.getImprintedSpellId();
+                            spellLevel = p.getImprintedSpellLevel();
+                            next = p.getChainTargetPos();
+                        } else if (node instanceof SpellCircleNodeBlockEntity c) {
+                            spellId = c.getSpellId();
+                            spellLevel = c.getSpellLevel();
+                            next = c.getChainTargetPos();
+                        }
+                        if (node instanceof ChainRelayBlockEntity relay) pending.addAll(relay.getTargets());
+                        if (ArraySpells.pocket(spellId)) {
+                            CompoundTag e = new CompoundTag();
+                            e.putString("Spell", spellId.toString());
+                            e.putInt("Level", spellLevel);
+                            e.putInt("X", cursor.getX() - clicked.getX());
+                            e.putInt("Y", cursor.getY() - clicked.getY());
+                            e.putInt("Z", cursor.getZ() - clicked.getZ());
+                            entries.add(e);
+                        }
+                        if (next != null) pending.add(next);
+                    }
+                    if (!entries.isEmpty()) {
+                        CompoundTag bp = new CompoundTag();
+                        bp.put("Entries", entries);
+                        stack.set(RADataComponents.POCKET_BLUEPRINT, bp);
+                        player.displayClientMessage(Component.translatable("message.runicarrays.pocket_saved", entries.size()), true);
+                        level.playSound(null, clicked, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.7f, 1.4f);
+                        return InteractionResult.SUCCESS;
+                    }
+                    player.displayClientMessage(Component.translatable("message.runicarrays.no_pocket_spells"), true);
+                    return InteractionResult.FAIL;
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+        }
+
+        // Deploy saved 3-circle array onto ground powered by player's own Iron's Mana bar
+        CompoundTag bp = stack.get(RADataComponents.POCKET_BLUEPRINT);
+        if (bp == null || !bp.contains("Entries", Tag.TAG_LIST)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("message.runicarrays.pocket_empty"), true);
+            }
+            return InteractionResult.FAIL;
+        }
+
+        if (!level.isClientSide && player instanceof ServerPlayer sp) {
+            if (sp.getCooldowns().isOnCooldown(this)) return InteractionResult.FAIL;
+            ListTag entries = bp.getList("Entries", Tag.TAG_COMPOUND);
+            record Placement(BlockPos pos, ResourceLocation id, int spellLevel) {}
+            List<Placement> plan = new ArrayList<>();
+            BlockPos base = clicked.relative(ctx.getClickedFace());
+            var positions = new HashSet<BlockPos>();
+            float totalManaCost = 0f;
+            for (int i = 0; i < Math.min(3, entries.size()); i++) {
+                CompoundTag e = entries.getCompound(i);
+                ResourceLocation id = ResourceLocation.tryParse(e.getString("Spell"));
+                if (!ArraySpells.pocket(id)) continue;
+                AbstractSpell spell = SpellRegistry.getSpell(id);
+                int spellLevel = Math.clamp(e.getInt("Level"), 1, Math.max(1, spell.getMaxLevel()));
+                int legacyOffset = i == 1 ? 2 : i == 2 ? -2 : 0;
+                BlockPos pos = base.offset(e.contains("X") ? e.getInt("X") : legacyOffset, e.getInt("Y"), e.getInt("Z"));
+                if (!positions.add(pos) || !level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                        || !level.isLoaded(pos) || !level.getBlockState(pos).isAir()
+                        || !level.mayInteract(sp, pos) || !sp.mayUseItemAt(pos, ctx.getClickedFace(), stack)) {
+                    sp.displayClientMessage(Component.translatable("message.runicarrays.pocket_blocked"), true);
+                    return InteractionResult.FAIL;
+                }
+                plan.add(new Placement(pos, id, spellLevel));
+                totalManaCost += spell.getManaCost(spellLevel) * 1.5f;
+            }
+            if (plan.isEmpty()) {
+                sp.displayClientMessage(Component.translatable("message.runicarrays.no_pocket_spells"), true);
+                return InteractionResult.FAIL;
+            }
+            MagicData magicData = MagicData.getPlayerMagicData(sp);
+            if (!sp.getAbilities().instabuild && magicData.getMana() < totalManaCost) {
+                sp.displayClientMessage(Component.translatable("message.runicarrays.pocket_no_mana", (int) Math.ceil(totalManaCost)), true);
+                return InteractionResult.FAIL;
+            }
+            List<BlockPos> placed = new ArrayList<>();
+            for (Placement part : plan) {
+                boolean created = level.getBlockState(part.pos()).isAir()
+                        && level.setBlock(part.pos(), RABlocks.POCKET_ARRAY_MARKER.get().defaultBlockState(), Block.UPDATE_ALL);
+                if (created) placed.add(part.pos());
+                if (!created || !(level.getBlockEntity(part.pos()) instanceof PocketArrayMarkerBlockEntity marker)) {
+                    for (BlockPos pos : placed) {
+                        if (level.getBlockState(pos).is(RABlocks.POCKET_ARRAY_MARKER.get())) level.removeBlock(pos, false);
+                    }
+                    return InteractionResult.FAIL;
+                }
+                marker.configure(part.id(), part.spellLevel(), sp.getUUID(), placed.size() * 10);
+            }
+            if (!sp.getAbilities().instabuild) {
+                magicData.setMana(magicData.getMana() - totalManaCost);
+                PacketDistributor.sendToPlayer(sp, new SyncManaPacket(magicData));
+            }
+            sp.getCooldowns().addCooldown(this, RAConfig.POCKET_ARRAY_COOLDOWN_TICKS.get());
+            level.playSound(null, base, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.4f);
+            return InteractionResult.SUCCESS;
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
+        CompoundTag bp = stack.get(RADataComponents.POCKET_BLUEPRINT);
+        int n = bp != null && bp.contains("Entries", Tag.TAG_LIST) ? bp.getList("Entries", Tag.TAG_COMPOUND).size() : 0;
+        tooltip.add(Component.translatable("tooltip.runicarrays.pocket_array", n));
+    }
+}

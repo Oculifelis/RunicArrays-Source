@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ess_requiem:boiling_blood",
+      "required": false
+    },
+    {
+      "id": "ess_requiem:finality_of_decay",
+      "required": false
+    },
+    {
+      "id": "ess_requiem:spikes_of_agony",
+      "required": false
+    },
+    {
+      "id": "ess_requiem:tentacle_whip",
+      "required": false
+    }
+  ]
+}

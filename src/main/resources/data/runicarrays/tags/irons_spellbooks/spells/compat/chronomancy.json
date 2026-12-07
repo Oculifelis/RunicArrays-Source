@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "chronomancy:backtrack",
+      "required": false
+    },
+    {
+      "id": "chronomancy:temporal_stasis_beam",
+      "required": false
+    },
+    {
+      "id": "chronomancy:time_dilation_field",
+      "required": false
+    }
+  ]
+}

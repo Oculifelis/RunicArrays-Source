@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "grandsigil:dimension_cut",
+      "required": false
+    },
+    {
+      "id": "grandsigil:skybreak",
+      "required": false
+    },
+    {
+      "id": "grandsigil:thousand_blades",
+      "required": false
+    }
+  ]
+}

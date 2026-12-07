@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "winefoxs_spellbooks:crescent_brand",
+      "required": false
+    },
+    {
+      "id": "winefoxs_spellbooks:tipsy_mist",
+      "required": false
+    },
+    {
+      "id": "winefoxs_spellbooks:vintners_bomb",
+      "required": false
+    }
+  ]
+}

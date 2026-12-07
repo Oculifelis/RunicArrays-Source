@@ -1,0 +1,169 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "eclipse_arcana:abyssal_grasp",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:atom_splitter",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:caltrops",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:card_toss",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:covalent_bond",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:crescent_edge",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:crushing_depths",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:crystal_bloom",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:diamond_dust",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:drown",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:drowsy_bolt",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:fan_of_cards",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:fifty_two_pickup",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:geode_prison",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:gravity_well",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:half_life_beacon",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:haunt",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:lunar_lance",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:maelstrom",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:marked_card",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:moonbeam",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:neutron_scatter",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:nightmare",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:nullify",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:prismatic_lance",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:resonance",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:shard_volley",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:silver_tide",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:slumber_cloud",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:soul_spark",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:spectral_chains",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:stasis",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:temporal_shard",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:tidal_wave",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:time_bomb",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:tsunami",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:void_bolt",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:wailing_banshee",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:water_bolt",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:weight_of_ages",
+      "required": false
+    },
+    {
+      "id": "eclipse_arcana:whirlpool",
+      "required": false
+    }
+  ]
+}

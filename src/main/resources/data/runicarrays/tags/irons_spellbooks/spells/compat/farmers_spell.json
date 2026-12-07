@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "farmers_spell:bad_apple",
+      "required": false
+    },
+    {
+      "id": "farmers_spell:chaos_slash",
+      "required": false
+    },
+    {
+      "id": "farmers_spell:preserve_circle",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "asterismarcanum:piercing_light",
+      "required": false
+    },
+    {
+      "id": "asterismarcanum:starcutter",
+      "required": false
+    },
+    {
+      "id": "asterismarcanum:starfire",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'idea'
+}
+
+version = "${mod_version}+${minecraft_version}-neoforge"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    // Fundamentum, the shared core mod. Required dependency: the guide pages use its guide. Its Maven folder comes from
+    // -Pfundamentum_repo=<path>, a Fundamentum checkout beside this one, or the local Maven cache.
+    def fundamentumRepo = findProperty('fundamentum_repo') ?: ["$rootDir/../Fundamentum/repo", "$rootDir/../../Fundamentum/repo"].find { file(it).exists() }
+    if (fundamentumRepo) maven { url = uri(fundamentumRepo); content { includeGroup 'com.fundamentum' } }
+    mavenLocal { content { includeGroup 'com.fundamentum' } }
+    maven { name = "Iron's Maven"; url = "https://code.redspace.io/releases" }
+    maven { name = "GeckoLib";     url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/" }
+    maven { name = "Curios";       url = "https://maven.theillusivec4.top/" }
+    maven { name = "KosmX";        url = "https://maven.kosmx.dev/" }
+}
+
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+dependencies {
+    compileOnly 'maven.modrinth:jade:15.10.6+neoforge'
+    implementation "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
+    implementation "io.redspace:irons_spellbooks:1.21.1-3.16.4"
+    implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3"
+    implementation "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1"
+    runtimeOnly    "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
+    runtimeOnly    "io.redspace:irons_lib:1.21.1-2.4.0"
+
+    gametestImplementation "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
+    gametestImplementation "io.redspace:irons_spellbooks:1.21.1-3.16.4"
+    gametestImplementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3"
+    gametestImplementation "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1"
+    gametestRuntimeOnly    "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
+    gametestRuntimeOnly    "io.redspace:irons_lib:1.21.1-2.4.0"
+}
+
+neoForge {
+    version = project.neo_version
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run/client')
+            systemProperty 'neoforge.enableGameTest', 'true'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test'
+        }
+        server {
+            server()
+            gameDirectory = project.file('run/server')
+        }
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = project.file('run-gametest')
+            jvmArgument '-XX:ActiveProcessorCount=4'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test'
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+            jvmArgument '-Xmx3G'
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        runicarrays_test {
+            sourceSet(sourceSets.gametest)
+        }
+    }
+}
+
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
+neoForge.runs.client.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
+neoForge.runs.gameTestServer.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            fundamentum_version_range: fundamentum_version_range,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar).configure {
+    from([file('LICENSE')]) { into 'META-INF' }
+    manifest {
+        attributes(['Implementation-Vendor': 'Oculifelis', 'Implementation-Version': project.version.toString()])
+    }
+}
+
+// Release jar name, the same format for every mod and MC version: <modid>-<mc>-<version>.jar
+afterEvaluate {
+    def releaseVersion = project.version.toString().replaceFirst(/\+(?:mc)?\d+(?:\.\d+)*/, '').replaceFirst(/-(?:neoforge|forge|fabric)$/, '')
+    def releaseJar = ['remapJar', 'reobfJar', 'jar'].collect { tasks.findByName(it) }.find { it instanceof AbstractArchiveTask }
+    if (releaseJar != null) releaseJar.archiveFileName.set("${project.mod_id}-${project.minecraft_version}-${releaseVersion}.jar")
+}
+
+// Each downloadable pack has the same root and files as its built-in counterpart.
+def themeArchives = file('src/main/resources/resourcepacks').listFiles().findAll { it.directory }.collect { packDir ->
+    tasks.register("zipTheme_${packDir.name}", Zip) {
+        from(packDir)
+        archiveFileName.set("runicarrays-${packDir.name}-${minecraft_version}-${mod_version}.zip")
+        destinationDirectory.set(layout.buildDirectory.dir('theme-packs'))
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+tasks.register('themePacks') {
+    group = 'distribution'
+    description = 'Build the optional finishes as individual Minecraft resource packs.'
+    dependsOn(themeArchives)
+}

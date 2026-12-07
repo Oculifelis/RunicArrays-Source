@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ypfundamentals:chains",
+      "required": false
+    },
+    {
+      "id": "ypfundamentals:holy_lightning",
+      "required": false
+    },
+    {
+      "id": "ypfundamentals:ignite",
+      "required": false
+    },
+    {
+      "id": "ypfundamentals:pull_spell",
+      "required": false
+    },
+    {
+      "id": "ypfundamentals:sacred_disk",
+      "required": false
+    },
+    {
+      "id": "ypfundamentals:thorn",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:holy",
+  "texture": "runicarrays:textures/vfx/circle_holy.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#FFE066",
+  "secondary_color": "#FFF9DB",
+  "core_color": "#EAF6FF",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 0.85,
+  "ring_scale": 1.4
+}

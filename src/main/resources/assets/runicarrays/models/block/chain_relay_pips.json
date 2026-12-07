@@ -1,0 +1,285 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "gem": "runicarrays:block/chain_relay/gem",
+    "particle": "runicarrays:block/chain_relay/gem"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        11,
+        2
+      ],
+      "to": [
+        9,
+        13,
+        4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            12,
+            9,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            2,
+            9,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#gem",
+          "uv": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#gem",
+          "uv": [
+            12,
+            3,
+            14,
+            5
+          ]
+        }
+      },
+      "name": "pip_n"
+    },
+    {
+      "from": [
+        7,
+        11,
+        12
+      ],
+      "to": [
+        9,
+        13,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            2,
+            9,
+            4
+          ]
+        },
+        "up": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            12,
+            9,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#gem",
+          "uv": [
+            12,
+            3,
+            14,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#gem",
+          "uv": [
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      },
+      "name": "pip_s"
+    },
+    {
+      "from": [
+        2,
+        11,
+        7
+      ],
+      "to": [
+        4,
+        13,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gem",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#gem",
+          "uv": [
+            2,
+            7,
+            4,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#gem",
+          "uv": [
+            12,
+            3,
+            14,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#gem",
+          "uv": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        }
+      },
+      "name": "pip_w"
+    },
+    {
+      "from": [
+        12,
+        11,
+        7
+      ],
+      "to": [
+        14,
+        13,
+        9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gem",
+          "uv": [
+            12,
+            7,
+            14,
+            9
+          ]
+        },
+        "up": {
+          "texture": "#gem",
+          "uv": [
+            12,
+            7,
+            14,
+            9
+          ]
+        },
+        "north": {
+          "texture": "#gem",
+          "uv": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#gem",
+          "uv": [
+            12,
+            3,
+            14,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#gem",
+          "uv": [
+            7,
+            3,
+            9,
+            5
+          ]
+        }
+      },
+      "name": "pip_e"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+package dev.oculifelis.runicarrays.network;
+
+import dev.oculifelis.runicarrays.RunicArraysMod;
+import dev.oculifelis.runicarrays.data.RADataReload.SchoolStyle;
+import dev.oculifelis.runicarrays.data.RADataReload.VfxPalette;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Map;
+
+public record VisualSettings(Map<ResourceLocation, SchoolStyle> styles, VfxPalette palette) implements CustomPacketPayload {
+    static final Type<VisualSettings> TYPE = new Type<>(RunicArraysMod.id("visual_settings"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, VisualSettings> CODEC =
+            StreamCodec.ofMember(VisualSettings::write, VisualSettings::read);
+
+    public VisualSettings {
+        styles = Map.copyOf(styles);
+    }
+
+    private static VisualSettings read(RegistryFriendlyByteBuf buf) {
+        var styles = buf.readMap(b -> b.readResourceLocation(), b -> new SchoolStyle(b.readResourceLocation(),
+                b.readResourceLocation(), b.readInt(), b.readInt(), b.readFloat(), b.readFloat(), b.readInt(), b.readInt()));
+        var palette = new VfxPalette(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(),
+                buf.readInt(), buf.readInt(), buf.readFloat(), buf.readFloat());
+        return new VisualSettings(styles, palette);
+    }
+
+    private void write(RegistryFriendlyByteBuf buf) {
+        buf.writeMap(styles, (b, id) -> b.writeResourceLocation(id), (b, style) -> {
+            b.writeResourceLocation(style.texture());
+            b.writeResourceLocation(style.coreTexture());
+            b.writeInt(style.primaryColor());
+            b.writeInt(style.secondaryColor());
+            b.writeFloat(style.spinSpeed());
+            b.writeFloat(style.ringScale());
+            b.writeInt(style.ringColor());
+            b.writeInt(style.coreColor());
+        });
+        buf.writeInt(palette.manaTether());
+        buf.writeInt(palette.chainTether());
+        buf.writeInt(palette.beadCore());
+        buf.writeInt(palette.chainPulse());
+        buf.writeInt(palette.wellRing());
+        buf.writeInt(palette.wellParticle());
+        buf.writeFloat(palette.tetherWidth());
+        buf.writeFloat(palette.beadSize());
+    }
+
+    @Override public Type<VisualSettings> type() { return TYPE; }
+}

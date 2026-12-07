@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "aero_additions:wind_blade",
+      "required": false
+    },
+    {
+      "id": "aero_additions:wind_charge",
+      "required": false
+    }
+  ]
+}

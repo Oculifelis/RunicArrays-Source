@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "endersequipment:arrow_spray",
+      "required": false
+    },
+    {
+      "id": "endersequipment:bloodwave",
+      "required": false
+    },
+    {
+      "id": "endersequipment:heartwrench",
+      "required": false
+    },
+    {
+      "id": "endersequipment:tentacle_whip",
+      "required": false
+    }
+  ]
+}

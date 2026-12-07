@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:ice",
+  "texture": "runicarrays:textures/vfx/circle_ice.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#6CE5FF",
+  "secondary_color": "#E0FAFF",
+  "core_color": "#EEFFFF",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 0.9,
+  "ring_scale": 1.35
+}

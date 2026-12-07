@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "firesenderexpansion:arcane_slice",
+      "required": false
+    },
+    {
+      "id": "firesenderexpansion:infinite_void",
+      "required": false
+    }
+  ]
+}

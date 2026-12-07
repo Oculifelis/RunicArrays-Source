@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "twilight_spellbooks:aurora_missile",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:avalanche",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:druid_bolt",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:exanimated_fireball",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:fire_bettle_spit",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:hydra_mortar",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:ice_bomb",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:jet_eruption",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:mosquito_swarm",
+      "required": false
+    },
+    {
+      "id": "twilight_spellbooks:twilight_bolt",
+      "required": false
+    }
+  ]
+}

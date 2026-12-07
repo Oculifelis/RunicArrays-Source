@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:evocation",
+  "texture": "runicarrays:textures/vfx/circle_evocation.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#D8B4FE",
+  "secondary_color": "#F5D0FE",
+  "core_color": "#C77DFF",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 1.0,
+  "ring_scale": 1.35
+}

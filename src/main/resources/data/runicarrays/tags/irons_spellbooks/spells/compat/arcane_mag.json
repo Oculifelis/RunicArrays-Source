@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "arcane_mag:liquid_nitrogen_cannon",
+      "required": false
+    }
+  ]
+}

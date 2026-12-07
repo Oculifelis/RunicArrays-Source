@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:blood",
+  "texture": "runicarrays:textures/vfx/circle_blood.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#D61C38",
+  "secondary_color": "#FF758F",
+  "core_color": "#FFC8CE",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 1.05,
+  "ring_scale": 1.35
+}

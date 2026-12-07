@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "spells_gone_wrong:shotgun_creeper",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "stevesissmod:arrow_turret",
+      "required": false
+    },
+    {
+      "id": "stevesissmod:blast_off",
+      "required": false
+    },
+    {
+      "id": "stevesissmod:fire_dagger_swarm",
+      "required": false
+    },
+    {
+      "id": "stevesissmod:fire_dagger_zone",
+      "required": false
+    },
+    {
+      "id": "stevesissmod:ignition",
+      "required": false
+    }
+  ]
+}

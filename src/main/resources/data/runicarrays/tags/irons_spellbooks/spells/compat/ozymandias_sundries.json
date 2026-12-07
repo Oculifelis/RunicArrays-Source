@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ozymandias_sundries:levitate",
+      "required": false
+    }
+  ]
+}

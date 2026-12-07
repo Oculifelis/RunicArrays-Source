@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:ender",
+  "texture": "runicarrays:textures/vfx/circle_ender.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#C74BFF",
+  "secondary_color": "#F3C4FF",
+  "core_color": "#7CFFD0",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 1.1,
+  "ring_scale": 1.35
+}

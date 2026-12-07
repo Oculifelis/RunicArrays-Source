@@ -1,0 +1,11 @@
+{
+  "school": "irons_spellbooks:fire",
+  "texture": "runicarrays:textures/vfx/circle_fire.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core.png",
+  "primary_color": "#FF6A1A",
+  "secondary_color": "#FFD166",
+  "core_color": "#FFE680",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 1.15,
+  "ring_scale": 1.35
+}

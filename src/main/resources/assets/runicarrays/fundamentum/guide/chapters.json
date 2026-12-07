@@ -1,0 +1,10 @@
+{
+  "title": "Runic Arrays",
+  "icon": "runicarrays:spell_pylon",
+  "chapters": [
+    {"id": "start", "title": "Getting Started", "icon": "runicarrays:attuning_wand", "order": 1},
+    {"id": "casters", "title": "Spell Casters", "icon": "runicarrays:spell_pylon", "order": 2},
+    {"id": "mirrors", "title": "Ward Mirrors", "icon": "runicarrays:ward_mirror", "order": 3},
+    {"id": "packs", "title": "Datapacks and Config", "icon": "minecraft:writable_book", "order": 4}
+  ]
+}

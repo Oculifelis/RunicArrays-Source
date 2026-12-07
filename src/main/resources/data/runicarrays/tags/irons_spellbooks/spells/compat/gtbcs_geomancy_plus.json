@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "gtbcs_geomancy_plus:dripstone_bolt",
+      "required": false
+    },
+    {
+      "id": "gtbcs_geomancy_plus:eroding_boulder",
+      "required": false
+    }
+  ]
+}

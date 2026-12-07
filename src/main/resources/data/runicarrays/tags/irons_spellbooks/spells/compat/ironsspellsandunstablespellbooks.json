@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ironsspellsandunstablespellbooks:railgun_arrow",
+      "required": false
+    }
+  ]
+}

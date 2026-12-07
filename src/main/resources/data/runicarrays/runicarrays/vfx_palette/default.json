@@ -1,0 +1,10 @@
+{
+  "mana_tether": "#3FD8C6",
+  "chain_tether": "#9D65D4",
+  "bead_core": "#E6FFFB",
+  "chain_pulse": "#C9A2FF",
+  "well_ring": "#52D1C4",
+  "well_particle": "#52D1C4",
+  "tether_width": 0.016,
+  "bead_size": 0.05
+}

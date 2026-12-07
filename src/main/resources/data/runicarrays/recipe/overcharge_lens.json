@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "item": "irons_spellbooks:arcane_essence"
+    },
+    {
+      "item": "irons_spellbooks:uncommon_ink"
+    }
+  ],
+  "result": {
+    "id": "runicarrays:overcharge_lens",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "discerning_the_eldritch:blades_of_rancor",
+      "required": false
+    },
+    {
+      "id": "discerning_the_eldritch:esoteric_edge",
+      "required": false
+    },
+    {
+      "id": "discerning_the_eldritch:glacial_edge",
+      "required": false
+    },
+    {
+      "id": "discerning_the_eldritch:silence",
+      "required": false
+    }
+  ]
+}

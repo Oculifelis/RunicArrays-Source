@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "alshanex_familiars:ice_chamber",
+      "required": false
+    },
+    {
+      "id": "alshanex_familiars:megido",
+      "required": false
+    }
+  ]
+}

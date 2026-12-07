@@ -1,0 +1,17 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "prismatic_anomaly"
+    }
+  ],
+  "school": "prismatic_anomaly:prismatic",
+  "texture": "runicarrays:textures/vfx/circle_prismatic.png",
+  "core_texture": "runicarrays:textures/vfx/circle_core_prismatic.png",
+  "primary_color": "#A844FF",
+  "secondary_color": "#FFD86B",
+  "core_color": "#FFFFFF",
+  "ring_color": "#FFFFFF",
+  "spin_speed": 1.2,
+  "ring_scale": 1.4
+}

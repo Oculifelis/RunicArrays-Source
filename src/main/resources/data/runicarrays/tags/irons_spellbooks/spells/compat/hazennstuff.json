@@ -1,0 +1,65 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "hazennstuff:arcane_cards",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:bone_bolt",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:cosmic_bolt",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:energy_burst",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:fiery_dagger",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:horn_shell",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:hydrobullet",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:ice_arrow",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:razorblade_typhoon",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:shooting_star",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:soul_flame_bolt",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:spectral_axe",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:syringe_barrage",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:thorn_chakram",
+      "required": false
+    },
+    {
+      "id": "hazennstuff:water_bolt",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "apprenticecodex:arcane_blast",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:blood_brand",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:bloody_arrow",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:catch_flame",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:combustion_jet",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:compound_phial",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:echo_arrow",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:heavenly_fist",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:inscribe_ice",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:lightning_arrow",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:magic_spear",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:sacred_arrow",
+      "required": false
+    },
+    {
+      "id": "apprenticecodex:shock",
+      "required": false
+    }
+  ]
+}

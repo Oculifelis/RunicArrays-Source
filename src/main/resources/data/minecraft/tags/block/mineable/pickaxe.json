@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "runicarrays:spell_pylon",
+    "runicarrays:spell_circle_node",
+    "runicarrays:ward_mirror",
+    "runicarrays:arcane_well",
+    "runicarrays:chain_relay"
+  ]
+}
