@@ -14,7 +14,7 @@ Fire, Ice and Prismatic use separate ring artwork. The spell tags below decide w
 
 ## Material finishes
 
-Spellforge Stone is the default. The Resource Packs screen in Options lists Wizard's Tower, Arcane Anvil, Gilded Basalt and Inscriber's Workshop. One finish is active at a time. It can be switched while playing or before opening a world.
+Spellforge Stone is the default. The Resource Packs screen in Options lists Wizard's Tower, Arcane Anvil, Gilded Basalt, Inscriber's Workshop, Ember Forge, Druid's Grove and Stormspire. One finish is active at a time. It can be switched while playing or before opening a world.
 
 ## Which spells can cast
 

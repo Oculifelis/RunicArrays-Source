@@ -81,7 +81,8 @@ public class RunicArraysMod {
     }
 
     private void registerThemes(AddPackFindersEvent event) {
-        for (String key : List.of("wizards_tower", "arcane_anvil", "gilded_basalt", "inscribers_workshop")) {
+        for (String key : List.of("wizards_tower", "arcane_anvil", "gilded_basalt", "inscribers_workshop",
+                "ember_forge", "druids_grove", "stormspire")) {
             event.addPackFinders(id("resourcepacks/" + key), PackType.CLIENT_RESOURCES,
                     Component.translatable("pack.runicarrays." + key), PackSource.BUILT_IN, false, Pack.Position.TOP);
         }
