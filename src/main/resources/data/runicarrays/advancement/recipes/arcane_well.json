@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_essence": {

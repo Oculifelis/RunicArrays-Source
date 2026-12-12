@@ -1,10 +1,25 @@
 {
   "replace": false,
   "values": [
-    "runicarrays:spell_pylon",
-    "runicarrays:spell_circle_node",
-    "runicarrays:ward_mirror",
-    "runicarrays:arcane_well",
-    "runicarrays:chain_relay"
+    {
+      "id": "runicarrays:spell_pylon",
+      "required": false
+    },
+    {
+      "id": "runicarrays:spell_circle_node",
+      "required": false
+    },
+    {
+      "id": "runicarrays:ward_mirror",
+      "required": false
+    },
+    {
+      "id": "runicarrays:arcane_well",
+      "required": false
+    },
+    {
+      "id": "runicarrays:chain_relay",
+      "required": false
+    }
   ]
 }

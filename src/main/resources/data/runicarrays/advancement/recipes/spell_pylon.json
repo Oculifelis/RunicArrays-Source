@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_essence": {

@@ -36,12 +36,13 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class RAClientEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(RABlockEntities.SPELL_PYLON.get(), SpellPylonBER::new);
-        event.registerBlockEntityRenderer(RABlockEntities.SPELL_CIRCLE_NODE.get(), SpellCircleNodeBER::new);
-        event.registerBlockEntityRenderer(RABlockEntities.WARD_MIRROR.get(), WardMirrorBER::new);
-        event.registerBlockEntityRenderer(RABlockEntities.ARCANE_WELL.get(), ArcaneWellBER::new);
-        event.registerBlockEntityRenderer(RABlockEntities.CHAIN_RELAY.get(), ChainRelayBER::new);
-        event.registerBlockEntityRenderer(RABlockEntities.POCKET_ARRAY_MARKER.get(), PocketArrayMarkerBER::new);
+        // switched-off feature groups have no block entity type, so their renderers are skipped
+        if (RABlockEntities.SPELL_PYLON.isBound()) event.registerBlockEntityRenderer(RABlockEntities.SPELL_PYLON.get(), SpellPylonBER::new);
+        if (RABlockEntities.SPELL_CIRCLE_NODE.isBound()) event.registerBlockEntityRenderer(RABlockEntities.SPELL_CIRCLE_NODE.get(), SpellCircleNodeBER::new);
+        if (RABlockEntities.WARD_MIRROR.isBound()) event.registerBlockEntityRenderer(RABlockEntities.WARD_MIRROR.get(), WardMirrorBER::new);
+        if (RABlockEntities.ARCANE_WELL.isBound()) event.registerBlockEntityRenderer(RABlockEntities.ARCANE_WELL.get(), ArcaneWellBER::new);
+        if (RABlockEntities.CHAIN_RELAY.isBound()) event.registerBlockEntityRenderer(RABlockEntities.CHAIN_RELAY.get(), ChainRelayBER::new);
+        if (RABlockEntities.POCKET_ARRAY_MARKER.isBound()) event.registerBlockEntityRenderer(RABlockEntities.POCKET_ARRAY_MARKER.get(), PocketArrayMarkerBER::new);
         event.registerEntityRenderer(RAEntities.ARRAY_CASTER.get(), NoopRenderer::new);
         NeoForge.EVENT_BUS.addListener(RAClientEvents::onRenderWorldLast);
     }

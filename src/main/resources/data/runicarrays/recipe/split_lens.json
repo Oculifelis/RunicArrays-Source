@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "ward_mirrors"
+    }
+  ],
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     {

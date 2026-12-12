@@ -1,4 +1,14 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    }
+  ],
   "display": {
     "icon": {
       "id": "runicarrays:spell_pylon"

@@ -23,6 +23,8 @@ import java.text.NumberFormat;
 public final class WellJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        if (!dev.oculifelis.runicarrays.config.RAFeatures.JADE.on()
+                || !dev.oculifelis.runicarrays.config.RAFeatures.ARCANE_WELLS.on()) return;
         registration.registerBlockComponent(ManaProvider.INSTANCE, ArcaneWellBlock.class);
     }
 

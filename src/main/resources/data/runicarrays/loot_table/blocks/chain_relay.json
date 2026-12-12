@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    }
+  ],
   "type": "minecraft:block",
   "pools": [
     {

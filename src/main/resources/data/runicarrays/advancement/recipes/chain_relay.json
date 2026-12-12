@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_essence": {

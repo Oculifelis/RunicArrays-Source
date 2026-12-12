@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "pattern": [
     " Q ",

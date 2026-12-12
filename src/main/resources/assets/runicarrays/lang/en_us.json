@@ -63,5 +63,11 @@
   "pack.runicarrays.inscribers_workshop": "Inscriber’s Workshop",
   "pack.runicarrays.ember_forge": "Ember Forge",
   "pack.runicarrays.druids_grove": "Druid’s Grove",
-  "pack.runicarrays.stormspire": "Stormspire"
+  "pack.runicarrays.stormspire": "Stormspire",
+  "pack.runicarrays.feature_off.spell_pylons": "Runic Arrays: Spell Pylons switched off",
+  "pack.runicarrays.feature_off.spell_circles": "Runic Arrays: Spell Circles switched off",
+  "pack.runicarrays.feature_off.ward_mirrors": "Runic Arrays: Ward Mirrors switched off",
+  "pack.runicarrays.feature_off.arcane_wells": "Runic Arrays: Arcane Wells switched off",
+  "pack.runicarrays.feature_off.chain_relays": "Runic Arrays: Chain Relays switched off",
+  "pack.runicarrays.feature_off.pocket_arrays": "Runic Arrays: Pocket Arrays switched off"
 }

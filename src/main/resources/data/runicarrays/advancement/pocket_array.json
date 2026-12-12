@@ -1,4 +1,22 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "pocket_arrays"
+    }
+  ],
   "display": {
     "icon": {
       "id": "runicarrays:pocket_array"

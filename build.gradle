@@ -75,7 +75,15 @@ neoForge {
             type = "gameTestServer"
             gameDirectory = project.file('run-gametest')
             jvmArgument '-XX:ActiveProcessorCount=4'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
+        }
+        // Boot check with every feature group switched off: only the switch tests run.
+        gameTestServerOff {
+            type = "gameTestServer"
+            gameDirectory = project.file('run-gametest-off')
+            jvmArgument '-XX:ActiveProcessorCount=4'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_cfg'
+            systemProperty 'runicarrays.expectAllOff', 'true'
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
@@ -95,6 +103,29 @@ neoForge {
 neoForge.addModdingDependenciesTo(sourceSets.gametest)
 neoForge.runs.client.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
 neoForge.runs.gameTestServer.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
+neoForge.runs.gameTestServerOff.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
+
+// Writes a runicarrays-common.toml with every switch off into the off run before it starts.
+var writeFeaturesOffConfig = tasks.register("writeFeaturesOffConfig") {
+    var target = project.file('run-gametest-off/config/runicarrays-common.toml')
+    outputs.upToDateWhen { false }
+    doLast {
+        target.parentFile.mkdirs()
+        target.text = '''[features]
+spellPylons = false
+spellCircles = false
+wardMirrors = false
+arcaneWells = false
+chainRelays = false
+pocketArrays = false
+materialPacks = false
+
+[compat]
+jade = false
+'''
+    }
+}
+tasks.matching { it.name == 'runGameTestServerOff' }.configureEach { dependsOn writeFeaturesOffConfig }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     var replaceProperties = [

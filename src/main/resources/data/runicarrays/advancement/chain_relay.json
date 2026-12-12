@@ -1,4 +1,18 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    }
+  ],
   "display": {
     "icon": {
       "id": "runicarrays:chain_relay"

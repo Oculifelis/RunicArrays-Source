@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "pocket_arrays"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_essence": {

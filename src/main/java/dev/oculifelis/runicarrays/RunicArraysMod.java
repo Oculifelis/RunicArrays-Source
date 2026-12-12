@@ -15,7 +15,13 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import com.mojang.logging.LogUtils;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
+import com.mojang.serialization.MapCodec;
+import dev.oculifelis.runicarrays.config.FeatureCondition;
 import dev.oculifelis.runicarrays.config.RAConfig;
+import dev.oculifelis.runicarrays.config.RAFeatures;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
 import dev.oculifelis.runicarrays.network.RANetwork;
@@ -41,7 +47,21 @@ public class RunicArraysMod {
     public static final String MOD_ID = "runicarrays";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final DeferredRegister<MapCodec<? extends ICondition>> CONDITIONS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, MOD_ID);
+
+    static {
+        CONDITIONS.register("feature", () -> FeatureCondition.CODEC);
+    }
+
     public RunicArraysMod(IEventBus modEventBus, ModContainer modContainer) {
+        // The feature switches are a startup config: read right here, before any registry class loads.
+        modContainer.registerConfig(ModConfig.Type.STARTUP, RAConfig.FEATURES_SPEC, RAConfig.FEATURES_FILE);
+        modContainer.registerConfig(ModConfig.Type.SERVER, RAConfig.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, RAConfig.CLIENT_SPEC);
+        for (RAFeatures f : RAFeatures.values()) if (!f.on()) LOGGER.info("Runic Arrays feature group off: {}", f.key());
+
+        CONDITIONS.register(modEventBus);
         RADataComponents.DATA_COMPONENTS.register(modEventBus);
         RABlocks.BLOCKS.register(modEventBus);
         RAItems.ITEMS.register(modEventBus);
@@ -49,18 +69,17 @@ public class RunicArraysMod {
         RAEntities.ENTITY_TYPES.register(modEventBus);
         RACreativeTabs.CREATIVE_TABS.register(modEventBus);
 
-        modContainer.registerConfig(ModConfig.Type.SERVER, RAConfig.SERVER_SPEC);
-        modContainer.registerConfig(ModConfig.Type.CLIENT, RAConfig.CLIENT_SPEC);
-
         modEventBus.addListener(this::registerEntityAttributes);
         modEventBus.addListener(this::registerThemes);
         modEventBus.addListener(RANetwork::registerPayloads);
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
-        NeoForge.EVENT_BUS.addListener(this::onProjectileImpact);
+        if (RAFeatures.WARD_MIRRORS.on()) NeoForge.EVENT_BUS.addListener(this::onProjectileImpact);
         NeoForge.EVENT_BUS.addListener(this::recordProjectileSpell);
         NeoForge.EVENT_BUS.addListener(this::syncVisuals);
         NeoForge.EVENT_BUS.addListener(ArrayCasterEntity::spareOwnerAndAllies);
-        NeoForge.EVENT_BUS.addListener(dev.oculifelis.runicarrays.entity.MirrorBeams::onPlayerCast);
+        if (RAFeatures.WARD_MIRRORS.on()) {
+            NeoForge.EVENT_BUS.addListener(dev.oculifelis.runicarrays.entity.MirrorBeams::onPlayerCast);
+        }
     }
 
     public static ResourceLocation id(String path) {
@@ -81,10 +100,19 @@ public class RunicArraysMod {
     }
 
     private void registerThemes(AddPackFindersEvent event) {
-        for (String key : List.of("wizards_tower", "arcane_anvil", "gilded_basalt", "inscribers_workshop",
-                "ember_forge", "druids_grove", "stormspire")) {
-            event.addPackFinders(id("resourcepacks/" + key), PackType.CLIENT_RESOURCES,
-                    Component.translatable("pack.runicarrays." + key), PackSource.BUILT_IN, false, Pack.Position.TOP);
+        if (RAFeatures.MATERIAL_PACKS.on()) {
+            for (String key : List.of("wizards_tower", "arcane_anvil", "gilded_basalt", "inscribers_workshop",
+                    "ember_forge", "druids_grove", "stormspire")) {
+                event.addPackFinders(id("resourcepacks/" + key), PackType.CLIENT_RESOURCES,
+                        Component.translatable("pack.runicarrays." + key), PackSource.BUILT_IN, false, Pack.Position.TOP);
+            }
+        }
+        // A switched-off group gets a fixed pack that hides its guide pages (they name items that are not registered).
+        for (RAFeatures f : List.of(RAFeatures.SPELL_PYLONS, RAFeatures.SPELL_CIRCLES, RAFeatures.WARD_MIRRORS,
+                RAFeatures.ARCANE_WELLS, RAFeatures.CHAIN_RELAYS, RAFeatures.POCKET_ARRAYS)) {
+            if (f.on()) continue;
+            event.addPackFinders(id("featurepacks/" + f.key()), PackType.CLIENT_RESOURCES,
+                    Component.translatable("pack.runicarrays.feature_off." + f.key()), PackSource.BUILT_IN, true, Pack.Position.TOP);
         }
     }
 

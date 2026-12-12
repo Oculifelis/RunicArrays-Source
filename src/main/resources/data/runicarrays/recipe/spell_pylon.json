@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "GAG",

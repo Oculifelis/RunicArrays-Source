@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "pocket_arrays"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "GEG",

@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    }
+  ],
   "display": {
     "icon": {
       "id": "runicarrays:arcane_well"

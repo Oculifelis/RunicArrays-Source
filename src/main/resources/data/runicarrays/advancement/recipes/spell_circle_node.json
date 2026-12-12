@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_circles"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_essence": {
