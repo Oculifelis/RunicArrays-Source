@@ -1,5 +1,7 @@
 package dev.oculifelis.runicarrays.test;
 
+import dev.oculifelis.runicarrays.config.RAFeatures;
+
 import com.mojang.authlib.GameProfile;
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.PocketArrayMarkerBlockEntity;
@@ -53,6 +55,7 @@ public class FeatureTests {
 
     @GameTest(template = "empty")
     public static void pylonDrawsOwnerManaWhenWellIsDry(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS)) return;
         ServerPlayer p = owner(h, new BlockPos(2, 2, 6));
         h.setBlock(B, RABlocks.SPELL_PYLON.get());
         SpellPylonBlockEntity py = h.getBlockEntity(B);
@@ -85,6 +88,7 @@ public class FeatureTests {
 
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void wellAuraIsOwnerOnlyAndShowsRibbon(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
         ArcaneWellBlockEntity well = h.getBlockEntity(A);
         ServerPlayer p = owner(h, new BlockPos(3, 2, 2));
@@ -105,6 +109,7 @@ public class FeatureTests {
 
     @GameTest(template = "empty")
     public static void manaPotionFuelsWellAndReturnsBottle(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
         ArcaneWellBlockEntity well = h.getBlockEntity(A);
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "FuelPlayer"));
@@ -126,6 +131,7 @@ public class FeatureTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void cryingObsidianTricklesMana(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A.below(), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
         h.setBlock(B, RABlocks.ARCANE_WELL.get());
@@ -141,6 +147,7 @@ public class FeatureTests {
 
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void pocketArrayHealsOwner(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.POCKET_ARRAYS)) return;
         ServerPlayer p = owner(h, new BlockPos(2, 2, 5));
         p.setHealth(6);
         h.setBlock(A, RABlocks.POCKET_ARRAY_MARKER.get());
@@ -163,6 +170,7 @@ public class FeatureTests {
 
     @GameTest(template = "empty")
     public static void mirrorTurnsBeamSpells(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos wellPos = new BlockPos(1, 2, 5);
         BlockPos mirrorPos = new BlockPos(5, 2, 2);
         h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());

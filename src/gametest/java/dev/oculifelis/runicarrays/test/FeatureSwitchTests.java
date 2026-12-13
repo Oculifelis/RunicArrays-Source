@@ -74,8 +74,10 @@ public class FeatureSwitchTests {
                 }
             }
             for (String a : g.advancements()) {
-                if ((server.getAdvancements().get(RunicArraysMod.id(a)) != null) != on) {
-                    helper.fail("Advancement runicarrays:" + a + " present != " + g.feature().key() + "=" + on);
+                // a child advancement also carries its parents' conditions, so it needs every group it names
+                boolean want = on && advancementGroupsOn(a);
+                if ((server.getAdvancements().get(RunicArraysMod.id(a)) != null) != want) {
+                    helper.fail("Advancement runicarrays:" + a + " present != expected " + want);
                     return;
                 }
             }
@@ -97,44 +99,78 @@ public class FeatureSwitchTests {
         helper.succeed();
     }
 
+    /** True when every runicarrays:feature condition in the advancement's file names a group that is on. */
+    private static boolean advancementGroupsOn(String name) {
+        String json;
+        try {
+            json = FeatureGate.resource("/data/runicarrays/advancement/" + name + ".json");
+        } catch (Exception e) {
+            return true;
+        }
+        if (json == null) return true;
+        var m = java.util.regex.Pattern.compile("\"feature\"\\s*:\\s*\"([a-z_]+)\"").matcher(json);
+        while (m.find()) {
+            if (!RAFeatures.byKey(m.group(1)).map(RAFeatures::on).orElse(true)) return false;
+        }
+        return true;
+    }
+
     /**
-     * With the switched-off groups' guide packs laid over the guide, every visible page only names registered items,
-     * the hidden ones are hidden, and the book still opens. Also checks the all-off overlay on its own.
+     * With the switched-off groups' guide packs laid over the guide (as the client stacks them), every shown page,
+     * chapter and the book icon only name registered items, the hidden pages are hidden, and the book still opens.
+     * Also checks the all-off overlay on its own, that no two packs replace the same file, and that the pylons-off
+     * copy of the overview only differs from the real one in its icon.
      */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void guideHidesSwitchedOffPages(GameTestHelper helper) throws Exception {
-        String chapters = resource("/assets/runicarrays/fundamentum/guide/chapters.json");
-        Map<FId, String> base = new HashMap<>();
-        for (String name : List.of("overview", "arcane_well", "attuning_wand", "spell_pylon", "spell_circle_node",
-                "chain_relay", "pocket_array", "ward_mirror", "lenses", "datapacks")) {
-            base.put(FId.of("runicarrays", name), resource("/assets/runicarrays/fundamentum/guide/" + name + ".md"));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (List<String> files : FeatureGate.PACK_FILES.values()) {
+            for (String f : files) {
+                if (!seen.add(f)) {
+                    helper.fail("Two guide-off packs replace " + f + "; only the top one would apply");
+                    return;
+                }
+            }
+        }
+        String overview = FeatureGate.resource(FeatureGate.GUIDE_DIR + "overview.md");
+        String overviewOff = FeatureGate.resource("/featurepacks/spell_pylons/assets/runicarrays/fundamentum/guide/overview.md");
+        if (overview == null || overviewOff == null
+                || !overview.replace("icon: runicarrays:spell_pylon", "icon: runicarrays:attuning_wand").equals(overviewOff)) {
+            helper.fail("The pylons-off overview copy no longer matches overview.md apart from its icon");
+            return;
         }
         // 1) the all-off overlay hides every feature page and parses cleanly
-        Map<FId, String> allOff = new HashMap<>(base);
-        for (Group g : GROUPS) overlay(allOff, g);
-        Guides.Library off = Guides.build(allOff, Map.of("runicarrays", chapters));
+        Guides.Library off = FeatureGate.guide(f -> true);
         if (!off.problems().isEmpty()) {
             helper.fail("Guide-off pages have problems: " + off.problems());
             return;
         }
         for (Group g : GROUPS) {
             for (String p : g.guidePages()) {
-                if (Guides.visible(off, off.pages().get(FId.of("runicarrays", p)), id -> false)) {
+                if (Guides.visible(off, off.pages().get(FId.of("runicarrays", p)), FeatureGate.EVERYTHING)) {
                     helper.fail("Guide page " + p + " still shows with " + g.feature().key() + " off");
                     return;
                 }
             }
         }
-        if (Guides.books(off, id -> false).isEmpty()) {
+        if (Guides.books(off, FeatureGate.EVERYTHING).isEmpty()) {
             helper.fail("The guide book vanished with every group off");
             return;
         }
-        // 2) the overlay that matches this run's switches leaves no visible page naming a missing item
-        Map<FId, String> now = new HashMap<>(base);
-        for (Group g : GROUPS) if (!g.feature().on()) overlay(now, g);
-        Guides.Library lib = Guides.build(now, Map.of("runicarrays", chapters));
+        String bad = shownIcons(off, true);
+        if (bad != null) {
+            helper.fail("All off: " + bad);
+            return;
+        }
+        // 2) the overlay that matches this run's switches leaves nothing shown that names a missing item
+        Guides.Library lib = FeatureGate.guideNow();
+        bad = shownIcons(lib, false);
+        if (bad != null) {
+            helper.fail(bad);
+            return;
+        }
         for (GuidePage page : lib.pages().values()) {
-            if (!Guides.visible(lib, page, id -> false)) continue;
+            if (!Guides.visible(lib, page, FeatureGate.EVERYTHING)) continue;
             for (FId item : page.items()) {
                 if (!isItem(item)) {
                     helper.fail(page.id() + " is visible and names a switched-off item " + item);
@@ -155,18 +191,29 @@ public class FeatureSwitchTests {
         helper.succeed();
     }
 
-    private static void overlay(Map<FId, String> pages, Group g) throws Exception {
-        for (String p : g.guidePages()) {
-            String text = resource("/featurepacks/" + g.feature().key() + "/assets/runicarrays/fundamentum/guide/" + p + ".md");
-            if (text == null) throw new IllegalStateException("Missing guide-off page " + g.feature().key() + "/" + p);
-            pages.put(FId.of("runicarrays", p), text);
+    /**
+     * The book icon, the shown chapters' icons and the shown pages' icons, checked against Runic Arrays' own items
+     * (a switched-off item would show as a plain book). With {@code allOff} a Runic Arrays icon must be the Attuning
+     * Wand, the one item that is never switched off, so this holds in any run.
+     */
+    private static String shownIcons(Guides.Library lib, boolean allOff) {
+        Guides.Book book = lib.books().get("runicarrays");
+        if (book == null) return "no Runic Arrays book";
+        if (!iconOk(book.icon(), allOff)) return "guide book icon would be missing: " + book.icon();
+        for (Guides.Chapter c : Guides.chapters(lib, "runicarrays", FeatureGate.EVERYTHING)) {
+            if (!iconOk(c.icon(), allOff)) return "chapter " + c.id() + " icon would be missing: " + c.icon();
         }
+        for (GuidePage page : lib.pages().values()) {
+            if (!Guides.visible(lib, page, FeatureGate.EVERYTHING)) continue;
+            if (page.icon() != null && !iconOk(page.icon(), allOff)) return page.id() + " icon would be missing: " + page.icon();
+        }
+        return null;
     }
 
-    private static String resource(String path) throws Exception {
-        try (InputStream in = RunicArraysMod.class.getResourceAsStream(path)) {
-            return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
+    private static boolean iconOk(FId icon, boolean allOff) {
+        if (icon == null) return false;
+        if (allOff && icon.namespace().equals("runicarrays")) return icon.path().equals("attuning_wand");
+        return isItem(icon);
     }
 
     private static boolean isItem(FId id) {

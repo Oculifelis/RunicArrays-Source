@@ -78,12 +78,17 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
         }
         // Boot check with every feature group switched off: only the switch tests run.
+        // -PoffGroups=spellPylons,wardMirrors switches off just those groups and runs every test instead.
         gameTestServerOff {
             type = "gameTestServer"
             gameDirectory = project.file('run-gametest-off')
             jvmArgument '-XX:ActiveProcessorCount=4'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_cfg'
-            systemProperty 'runicarrays.expectAllOff', 'true'
+            if (findProperty('offGroups')) {
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
+            } else {
+                systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_cfg'
+                systemProperty 'runicarrays.expectAllOff', 'true'
+            }
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
@@ -105,24 +110,26 @@ neoForge.runs.client.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runi
 neoForge.runs.gameTestServer.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
 neoForge.runs.gameTestServerOff.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
 
-// Writes a runicarrays-common.toml with every switch off into the off run before it starts.
+// Writes a runicarrays-common.toml into the off run before it starts: every switch off, or only the -PoffGroups ones.
 var writeFeaturesOffConfig = tasks.register("writeFeaturesOffConfig") {
     var target = project.file('run-gametest-off/config/runicarrays-common.toml')
+    var only = (findProperty('offGroups') ?: '').toString().split(',').collect { it.trim() }.findAll { it }
     outputs.upToDateWhen { false }
     doLast {
+        def v = { String key -> only.isEmpty() ? 'false' : (only.contains(key) ? 'false' : 'true') }
         target.parentFile.mkdirs()
-        target.text = '''[features]
-spellPylons = false
-spellCircles = false
-wardMirrors = false
-arcaneWells = false
-chainRelays = false
-pocketArrays = false
-materialPacks = false
+        target.text = """[features]
+spellPylons = ${v('spellPylons')}
+spellCircles = ${v('spellCircles')}
+wardMirrors = ${v('wardMirrors')}
+arcaneWells = ${v('arcaneWells')}
+chainRelays = ${v('chainRelays')}
+pocketArrays = ${v('pocketArrays')}
+materialPacks = ${v('materialPacks')}
 
 [compat]
-jade = false
-'''
+jade = ${v('jade')}
+"""
     }
 }
 tasks.matching { it.name == 'runGameTestServerOff' }.configureEach { dependsOn writeFeaturesOffConfig }

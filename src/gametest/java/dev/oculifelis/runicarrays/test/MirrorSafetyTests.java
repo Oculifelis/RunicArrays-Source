@@ -1,5 +1,7 @@
 package dev.oculifelis.runicarrays.test;
 
+import dev.oculifelis.runicarrays.config.RAFeatures;
+
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
@@ -40,6 +42,7 @@ public class MirrorSafetyTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void mirrorLensSwapGivesOldLensBack(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS)) return;
         BlockPos pMirror = new BlockPos(2, 2, 2);
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
         WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
@@ -79,6 +82,7 @@ public class MirrorSafetyTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void brokenMirrorDropsItsLens(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS)) return;
         BlockPos pMirror = new BlockPos(2, 2, 2);
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
         WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
@@ -90,6 +94,7 @@ public class MirrorSafetyTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void unlinkedMirrorBouncesOnlyHandCastsForFree(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS)) return;
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
         WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
@@ -118,6 +123,7 @@ public class MirrorSafetyTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void linkedMirrorAlwaysPaysFromItsWell(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
@@ -147,6 +153,7 @@ public class MirrorSafetyTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void splitCopiesKeepSpellState(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());

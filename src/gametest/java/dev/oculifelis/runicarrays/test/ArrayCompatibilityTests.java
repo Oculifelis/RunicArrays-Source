@@ -1,5 +1,7 @@
 package dev.oculifelis.runicarrays.test;
 
+import dev.oculifelis.runicarrays.config.RAFeatures;
+
 import com.mojang.authlib.GameProfile;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.entity.*;
@@ -41,6 +43,7 @@ public class ArrayCompatibilityTests {
     }
     @GameTest(template="empty")
     public static void wellOnlyConsumesFuelOrPersonalMana(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
         ArcaneWellBlockEntity well = h.getBlockEntity(A);
         var p = player(h);
@@ -67,6 +70,7 @@ public class ArrayCompatibilityTests {
     }
     @GameTest(template="empty")
     public static void binding(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS, RAFeatures.SPELL_PYLONS, RAFeatures.CHAIN_RELAYS, RAFeatures.ARCANE_WELLS)) return;
         var p = player(h);
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(RAItems.ATTUNING_WAND.get()));
         h.setBlock(A,RABlocks.ARCANE_WELL.get());
@@ -87,6 +91,7 @@ public class ArrayCompatibilityTests {
     }
     @GameTest(template="empty")
     public static void blockedPocket(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.POCKET_ARRAYS, RAFeatures.SPELL_PYLONS)) return;
         var p = player(h);
         var pocket = new ItemStack(RAItems.POCKET_ARRAY.get());
         p.setItemInHand(InteractionHand.MAIN_HAND,pocket);
@@ -109,6 +114,7 @@ public class ArrayCompatibilityTests {
     }
     @GameTest(template="empty")
     public static void allyHeal(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         var p=player(h);
         h.setBlock(A,RABlocks.ARCANE_WELL.get());
         h.setBlock(B,RABlocks.SPELL_PYLON.get());
@@ -127,6 +133,7 @@ public class ArrayCompatibilityTests {
     }
     @GameTest(template="empty", timeoutTicks=140)
     public static void healingCircleBenefitsOwner(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         var owner = player(h);
         h.getLevel().addNewPlayer(owner);
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
@@ -160,6 +167,7 @@ public class ArrayCompatibilityTests {
 
     @GameTest(template="empty")
     public static void freeRedirect(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS)) return;
         h.setBlock(A,RABlocks.WARD_MIRROR.get());
         WardMirrorBlockEntity mirror=h.getBlockEntity(A);
         // DESIGN: an unlinked Redirect is free only for a player's hand-cast trickshot.
@@ -170,6 +178,7 @@ public class ArrayCompatibilityTests {
     }
     @GameTest(template = "empty")
     public static void relayRetainsPendingPulse(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.CHAIN_RELAYS, RAFeatures.ARCANE_WELLS)) return;
         var level = helper.getLevel();
         var relayPos = new BlockPos(3, 2, 3);
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
@@ -198,6 +207,7 @@ public class ArrayCompatibilityTests {
 
     @GameTest(template = "empty")
     public static void windBladeSpawnsItsProjectile(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         var windId = ResourceLocation.parse("wind_spellbooks:wind_blade");
         if (!SpellRegistry.REGISTRY.containsKey(windId)) {
             helper.succeed();
@@ -222,6 +232,7 @@ public class ArrayCompatibilityTests {
 
     @GameTest(template = "empty")
     public static void unsuccessfulCastKeepsMana(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
         helper.setBlock(B, RABlocks.SPELL_PYLON.get());
         ArcaneWellBlockEntity well = helper.getBlockEntity(A);
@@ -237,6 +248,7 @@ public class ArrayCompatibilityTests {
 
     @GameTest(template = "empty")
     public static void mirrorReadsOriginatingSpell(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
         helper.setBlock(B, RABlocks.WARD_MIRROR.get());
         var level = helper.getLevel();
@@ -257,6 +269,7 @@ public class ArrayCompatibilityTests {
         var manager = helper.getLevel().getServer().getAdvancements();
         for (String name : new String[]{"arcane_well","attuning_wand","chain_relay","overcharge_lens","pocket_array",
                 "redirect_lens","spell_circle_node","spell_pylon","split_lens","ward_mirror"}) {
+            if (!FeatureGate.on(name)) continue; // a switched-off group drops its unlock on purpose
             var advancement = manager.get(RunicArraysMod.id("recipes/" + name));
             helper.assertTrue(advancement != null && advancement.value().rewards().recipes().contains(RunicArraysMod.id(name)),
                     "Missing recipe-book unlock for " + name);

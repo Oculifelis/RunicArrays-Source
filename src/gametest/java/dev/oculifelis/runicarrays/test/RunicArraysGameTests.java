@@ -1,5 +1,7 @@
 package dev.oculifelis.runicarrays.test;
 
+import dev.oculifelis.runicarrays.config.RAFeatures;
+
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.SpellCircleNodeBlock;
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
@@ -40,6 +42,7 @@ public class RunicArraysGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void pylonCastsFireboltViaWellMana(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pPylon = new BlockPos(4, 2, 2);
 
@@ -73,6 +76,7 @@ public class RunicArraysGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void spellCircleCastsAlongFacingNormal(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_CIRCLES, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pCircle = new BlockPos(4, 2, 2);
 
@@ -99,6 +103,7 @@ public class RunicArraysGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void wardMirrorSplitsIronProjectile(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
@@ -132,6 +137,7 @@ public class RunicArraysGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void wardMirrorOverchargeBoostsDamageAndRespectsBounceCap(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
@@ -170,6 +176,7 @@ public class RunicArraysGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void chainRelayDispatchesAfterDelay(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.CHAIN_RELAYS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pRelay = new BlockPos(3, 2, 2);
         BlockPos pPylon = new BlockPos(5, 2, 2);
@@ -200,6 +207,7 @@ public class RunicArraysGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void chainRelayAtLastHopKeepsWellMana(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.CHAIN_RELAYS, RAFeatures.ARCANE_WELLS)) return;
         BlockPos pWell = new BlockPos(2, 2, 2);
         BlockPos pRelay = new BlockPos(3, 2, 2);
         BlockPos pPylon = new BlockPos(5, 2, 2);
@@ -236,6 +244,8 @@ public class RunicArraysGameTests {
         };
         var rm = helper.getLevel().getRecipeManager();
         for (String name : expected) {
+            // a switched-off group drops its recipe on purpose (FeatureSwitchTests checks that)
+            if (!FeatureGate.on(name)) continue;
             if (rm.byKey(RunicArraysMod.id(name)).isEmpty()) {
                 helper.fail("Missing or broken recipe: runicarrays:" + name);
                 return;
@@ -244,65 +254,57 @@ public class RunicArraysGameTests {
         helper.succeed();
     }
 
-    private static final String GUIDE_DIR = "/assets/runicarrays/fundamentum/guide/";
-    private static final String[] GUIDE_PAGES = {
-            "overview", "arcane_well", "attuning_wand", "spell_pylon", "spell_circle_node",
-            "chain_relay", "pocket_array", "ward_mirror", "lenses", "datapacks"
-    };
-
-    private static String resource(String path) throws Exception {
-        try (InputStream in = RunicArraysMod.class.getResourceAsStream(path)) {
-            return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-    }
-
     private static boolean isItem(FId id) {
         ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(id.namespace(), id.path());
         return BuiltInRegistries.ITEM.containsKey(rl);
     }
 
-    /** The Fundamentum guide pages parse with no problems, every item and icon they name exists, and every link lands on a page. */
+    /**
+     * The Fundamentum guide, as the client builds it for this run's switches, parses with no problems; the book,
+     * every shown chapter and every shown page have a registered item icon; every item a shown page names exists;
+     * every link lands on a page; and every registered Runic Arrays item has a shown page.
+     */
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void guidePagesLoad(GameTestHelper helper) throws Exception {
-        Map<FId, String> pages = new HashMap<>();
-        for (String name : GUIDE_PAGES) {
-            String text = resource(GUIDE_DIR + name + ".md");
-            if (text == null) {
-                helper.fail("Missing guide page: " + name);
-                return;
-            }
-            pages.put(FId.of("runicarrays", name), text);
-        }
-        String chapters = resource(GUIDE_DIR + "chapters.json");
-        if (chapters == null) {
-            helper.fail("Missing guide chapters.json");
-            return;
-        }
-        Guides.Library lib = Guides.build(pages, Map.of("runicarrays", chapters));
+        Guides.Library lib = FeatureGate.guideNow();
         if (!lib.problems().isEmpty()) {
             helper.fail("Guide problems: " + lib.problems());
             return;
         }
         Guides.Book book = lib.books().get("runicarrays");
-        if (book == null || book.chapters().size() != 4 || lib.pages().size() != GUIDE_PAGES.length) {
-            helper.fail("Expected one Runic Arrays book with 4 chapters and " + GUIDE_PAGES.length + " pages");
+        if (book == null || book.chapters().size() != 4 || lib.pages().size() != FeatureGate.GUIDE_PAGES.size()) {
+            helper.fail("Expected one Runic Arrays book with 4 chapters and " + FeatureGate.GUIDE_PAGES.size() + " pages");
             return;
         }
         if (book.icon() == null || !isItem(book.icon())) {
             helper.fail("Guide book icon is not an item: " + book.icon());
             return;
         }
-        for (Guides.Chapter c : book.chapters()) {
-            if (c.icon() != null && !isItem(c.icon())) {
-                helper.fail("Chapter icon is not an item: " + c.icon());
-                return;
-            }
-            if (Guides.pages(lib, c.id(), id -> true).isEmpty()) {
-                helper.fail("Empty guide chapter: " + c.id());
+        if (Guides.books(lib, FeatureGate.EVERYTHING).isEmpty()) {
+            helper.fail("The Runic Arrays guide shows no pages");
+            return;
+        }
+        boolean allOn = java.util.Arrays.stream(dev.oculifelis.runicarrays.config.RAFeatures.values()).allMatch(dev.oculifelis.runicarrays.config.RAFeatures::on);
+        if (allOn && Guides.chapters(lib, "runicarrays", FeatureGate.EVERYTHING).size() != 4) {
+            helper.fail("With every group on all 4 guide chapters should show");
+            return;
+        }
+        for (Guides.Chapter c : Guides.chapters(lib, "runicarrays", FeatureGate.EVERYTHING)) {
+            if (c.icon() == null || !isItem(c.icon())) {
+                helper.fail("Shown chapter " + c.id() + " icon is not an item: " + c.icon());
                 return;
             }
         }
         for (GuidePage page : lib.pages().values()) {
+            for (GuidePage.Block block : page.blocks()) {
+                for (GuidePage.Span span : GuidePage.spans(block)) {
+                    if (span.link() != null && !lib.pages().containsKey(span.link())) {
+                        helper.fail(page.id() + " links to a missing page: " + span.link());
+                        return;
+                    }
+                }
+            }
+            if (!Guides.visible(lib, page, FeatureGate.EVERYTHING)) continue;
             if (page.icon() != null && !isItem(page.icon())) {
                 helper.fail(page.id() + " icon is not an item: " + page.icon());
                 return;
@@ -322,18 +324,13 @@ public class RunicArraysGameTests {
                         }
                     }
                 }
-                for (GuidePage.Span span : GuidePage.spans(block)) {
-                    if (span.link() != null && !lib.pages().containsKey(span.link())) {
-                        helper.fail(page.id() + " links to a missing page: " + span.link());
-                        return;
-                    }
-                }
             }
         }
         String[] covered = {"spell_pylon", "spell_circle_node", "ward_mirror", "arcane_well", "chain_relay",
                 "attuning_wand", "redirect_lens", "split_lens", "overcharge_lens", "pocket_array"};
         for (String item : covered) {
-            if (Guides.pageFor(lib, FId.of("runicarrays", item), id -> true) == null) {
+            if (!FeatureGate.on(item)) continue;
+            if (Guides.pageFor(lib, FId.of("runicarrays", item), FeatureGate.EVERYTHING) == null) {
                 helper.fail("No guide page explains runicarrays:" + item);
                 return;
             }

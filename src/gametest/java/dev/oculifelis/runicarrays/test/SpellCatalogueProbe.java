@@ -1,5 +1,7 @@
 package dev.oculifelis.runicarrays.test;
 
+import dev.oculifelis.runicarrays.config.RAFeatures;
+
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellPylonBlockEntity;
@@ -26,6 +28,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class SpellCatalogueProbe {
     @GameTest(template = "empty", batch = "spell_catalogue")
     public static void registeredSpells(GameTestHelper helper) {
+        if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         var wellPos = new BlockPos(2, 2, 2);
         var pylonPos = new BlockPos(4, 2, 2);
         helper.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
