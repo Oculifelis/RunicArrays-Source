@@ -24,8 +24,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import net.minecraft.server.packs.PackResources;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
+import net.neoforged.neoforge.common.conditions.ICondition;
 
 public final class RADataReload {
     /**
@@ -148,7 +156,7 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             SCHOOL_STYLE_MAP.clear();
             seedSchoolStyles();
-            for (var entry : objects.entrySet()) {
+            for (var entry : packOrder(objects, manager, "runicarrays/school_styles", makeConditionalOps())) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "school_style");
                     if (!modConditionsMet(obj)) continue;   // style for an optional mod's school that is not installed
@@ -174,14 +182,14 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             SPELL_BEHAVIOR_MAP.clear();
             seedSpellBehaviors();
-            for (var entry : objects.entrySet()) {
+            for (var entry : packOrder(objects, manager, "runicarrays/spell_behavior", makeConditionalOps())) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "spell_behavior");
                     ResourceLocation spell = ResourceLocation.parse(GsonHelper.getAsString(obj, "spell"));
                     SPELL_BEHAVIOR_MAP.put(spell, new SpellBehavior(
-                            GsonHelper.getAsFloat(obj, "mana_multiplier", 1.0f),
-                            GsonHelper.getAsFloat(obj, "cooldown_multiplier", 1.0f),
-                            GsonHelper.getAsFloat(obj, "range", 20.0f),
+                            Math.max(0f, GsonHelper.getAsFloat(obj, "mana_multiplier", 1.0f)),
+                            Math.max(0f, GsonHelper.getAsFloat(obj, "cooldown_multiplier", 1.0f)),
+                            Math.max(0f, GsonHelper.getAsFloat(obj, "range", 20.0f)),
                             GsonHelper.getAsBoolean(obj, "allow_mirror_bounce", true),
                             GsonHelper.getAsBoolean(obj, "allow_mirror_split", true),
                             GsonHelper.getAsBoolean(obj, "allow_pocket_array", true),
@@ -199,7 +207,7 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             WELL_FUEL_MAP.clear();
             seedWellFuels();
-            for (var entry : objects.entrySet()) {
+            for (var entry : packOrder(objects, manager, "runicarrays/well_fuels", makeConditionalOps())) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "well_fuel");
                     if (!modConditionsMet(obj)) continue;
@@ -223,7 +231,7 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             WELL_TRICKLE_MAP.clear();
             seedWellTrickle();
-            for (var entry : objects.entrySet()) {
+            for (var entry : packOrder(objects, manager, "runicarrays/well_trickle", makeConditionalOps())) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "well_trickle");
                     if (!modConditionsMet(obj)) continue;
@@ -244,7 +252,7 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             MIRROR_BEAM_MAP.clear();
             seedMirrorBeams();
-            for (var entry : objects.entrySet()) {
+            for (var entry : packOrder(objects, manager, "runicarrays/mirror_beams", makeConditionalOps())) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "mirror_beam");
                     if (!modConditionsMet(obj)) continue;
@@ -263,7 +271,7 @@ public final class RADataReload {
         @Override
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             VfxPalette p = VfxPalette.DEFAULT;
-            for (var entry : objects.entrySet()) {   // later files override only the fields they set
+            for (var entry : packOrder(objects, manager, "runicarrays/vfx_palette", makeConditionalOps())) {   // later files override only the fields they set
                 try {
                     JsonObject o = GsonHelper.convertToJsonObject(entry.getValue(), "vfx_palette");
                     p = new VfxPalette(
@@ -282,6 +290,38 @@ public final class RADataReload {
             palette = p;
         }
     };
+
+    /**
+     * The entries of one reload in pack order (lowest priority first), so a later datapack's file wins over the
+     * shipped one even under its own file name. Files whose "neoforge:conditions" are false are left out; every
+     * NeoForge condition type works, nested and inverted ones included.
+     */
+    static List<Map.Entry<ResourceLocation, JsonElement>> packOrder(Map<ResourceLocation, JsonElement> objects,
+                                                                    ResourceManager manager, String directory,
+                                                                    ConditionalOps<JsonElement> ops) {
+        List<String> packs = manager.listPacks().map(PackResources::packId).toList();
+        Map<ResourceLocation, Integer> rank = new HashMap<>();
+        for (ResourceLocation id : objects.keySet()) {
+            ResourceLocation file = id.withPath(directory + "/" + id.getPath() + ".json");
+            rank.put(id, manager.getResource(file).map(r -> packs.indexOf(r.sourcePackId())).orElse(-1));
+        }
+        List<Map.Entry<ResourceLocation, JsonElement>> out = new ArrayList<>();
+        for (var entry : objects.entrySet()) {
+            if (conditionsMet(ops, entry.getValue())) out.add(entry);
+        }
+        out.sort(Comparator.comparingInt((Map.Entry<ResourceLocation, JsonElement> e) -> rank.getOrDefault(e.getKey(), -1))
+                .thenComparing(e -> e.getKey().toString()));
+        return out;
+    }
+
+    private static boolean conditionsMet(ConditionalOps<JsonElement> ops, JsonElement element) {
+        try {
+            return ICondition.conditionsMatched(ops, element);
+        } catch (RuntimeException e) {
+            // A condition type this side does not know: fall back to the plain mod-loaded check.
+            return !element.isJsonObject() || modConditionsMet(element.getAsJsonObject());
+        }
+    }
 
     private static int color(JsonObject o, String key, int fallback) {
         return o.has(key) ? parseHex(GsonHelper.getAsString(o, key), fallback) : fallback;
@@ -320,9 +360,31 @@ public final class RADataReload {
         return true;
     }
 
-    private static volatile VisualSettings clientVisuals = new VisualSettings(Map.copyOf(SCHOOL_STYLE_MAP), VfxPalette.DEFAULT);
+    private static volatile VisualSettings clientVisuals = new VisualSettings(Map.copyOf(SCHOOL_STYLE_MAP), VfxPalette.DEFAULT,
+            Set.copyOf(WELL_FUEL_MAP.keySet()));
 
-    public static VisualSettings serverVisuals() { return new VisualSettings(SCHOOL_STYLE_MAP, palette); }
+    public static VisualSettings serverVisuals() { return new VisualSettings(SCHOOL_STYLE_MAP, palette, WELL_FUEL_MAP.keySet()); }
+
+    /** Client: whether the server counts this item as well fuel (from the fuel list it sent at login and reload). */
+    public static boolean clientIsWellFuel(ItemStack stack) {
+        String key = fuelKey(stack);
+        if (key == null) return false;
+        Set<String> fuels = clientVisuals.fuels();
+        return fuels.contains(key) || fuels.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    /** "item|potion" for a potion item that has a potion, else the item id; null for an empty stack. */
+    @org.jetbrains.annotations.Nullable
+    private static String fuelKey(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+        if (contents != null && contents.potion().isPresent()) {
+            var key = contents.potion().get().unwrapKey();
+            if (key.isPresent()) return item + "|" + key.get().location();
+        }
+        return item;
+    }
     public static void setClientVisuals(VisualSettings packet) { clientVisuals = packet; }
     public static VfxPalette clientPalette() { return clientVisuals.palette(); }
     public static SchoolStyle clientStyle(SchoolType school) { return lookup(school, clientVisuals.styles()); }

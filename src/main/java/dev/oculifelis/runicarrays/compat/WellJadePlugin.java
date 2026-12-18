@@ -43,7 +43,7 @@ public final class WellJadePlugin implements IWailaPlugin {
             if (accessor.getBlockEntity() instanceof ArcaneWellBlockEntity well) {
                 var numbers = NumberFormat.getNumberInstance();
                 var label = Component.translatable("runicarrays.well.mana",
-                        numbers.format(well.getStoredMana()), numbers.format(well.getMaxMana()));
+                        numbers.format(Math.min(well.getStoredMana(), well.getMaxMana())), numbers.format(well.getMaxMana()));
                 var elements = IElementHelper.get();
                 var style = elements.progressStyle().color(0xFF003A4A, 0xFF008FB9)
                         .textColor(0xFF000000 | ChatFormatting.AQUA.getColor());

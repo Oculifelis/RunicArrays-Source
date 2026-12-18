@@ -9,7 +9,7 @@ order: 2
 
 {{item runicarrays:redirect_lens runicarrays:split_lens runicarrays:overcharge_lens}}
 
-Click a [Ward Mirror](runicarrays:ward_mirror) with a lens to set its mode. The lens is used up, and the mirror's glow changes colour.
+Click a [Ward Mirror](runicarrays:ward_mirror) with a lens to set its mode. The lens stays in the mirror, and the mirror's glow changes colour. Slotting another lens gives the old one back, and breaking the mirror drops it.
 
 {{image runicarrays:textures/guide/lens_paths.png 192x80}}
 

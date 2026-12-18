@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.client.renderer.ArcaneWellBER;
+import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.client.renderer.ChainRelayBER;
 import dev.oculifelis.runicarrays.client.renderer.PocketArrayMarkerBER;
 import dev.oculifelis.runicarrays.client.renderer.SpellCircleNodeBER;
@@ -79,24 +80,36 @@ public final class RAClientEvents {
             RunicVfx.drawLine(pose, lines, from, to, RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c), RADataReload.VfxPalette.b(c), 0.92f);
         }
 
-        // Multi-bounce Ward Mirror trick-shot sightline trace (up to 4 chained mirrors!)
+        // Ward Mirror sightline: one segment per bounce the server allows (maxMirrorBounces), each ending at the next
+        // mirror or at the first solid block in the way.
         if (mc.hitResult instanceof BlockHitResult bhr
                 && mc.level.getBlockEntity(bhr.getBlockPos()) instanceof WardMirrorBlockEntity startMirror) {
+            int hops;
+            try {
+                hops = RAConfig.MAX_MIRROR_BOUNCES.get();
+            } catch (IllegalStateException notLoaded) {
+                hops = 4;
+            }
             BlockPos currPos = bhr.getBlockPos();
             WardMirrorBlockEntity curr = startMirror;
-            for (int hop = 0; hop < 4 && curr != null; hop++) {
+            for (int hop = 0; hop < hops && curr != null; hop++) {
                 Vec3 originWorld = Vec3.atCenterOf(currPos);
                 Vec3 aim = curr.getAimVector();
                 WardMirrorBlockEntity nextMirror = null;
                 BlockPos nextPos = null;
                 double hitDist = 14.0;
                 for (int step = 2; step <= 28; step++) {
-                    BlockPos probe = BlockPos.containing(originWorld.add(aim.scale(step * 0.5)));
+                    Vec3 at = originWorld.add(aim.scale(step * 0.5));
+                    BlockPos probe = BlockPos.containing(at);
                     if (probe.equals(currPos)) continue;
                     if (mc.level.getBlockEntity(probe) instanceof WardMirrorBlockEntity wm) {
                         nextMirror = wm;
                         nextPos = probe;
                         hitDist = originWorld.distanceTo(Vec3.atCenterOf(probe));
+                        break;
+                    }
+                    if (!mc.level.getBlockState(probe).getCollisionShape(mc.level, probe).isEmpty()) {
+                        hitDist = originWorld.distanceTo(at);   // a wall stops the shot here
                         break;
                     }
                 }

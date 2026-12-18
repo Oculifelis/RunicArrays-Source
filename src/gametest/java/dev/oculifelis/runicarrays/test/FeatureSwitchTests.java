@@ -134,9 +134,12 @@ public class FeatureSwitchTests {
         }
         String overview = FeatureGate.resource(FeatureGate.GUIDE_DIR + "overview.md");
         String overviewOff = FeatureGate.resource("/featurepacks/spell_pylons/assets/runicarrays/fundamentum/guide/overview.md");
+        // The pylons-off overview is its own first-cast page (built around a Spell Circle): same page id and
+        // chapter, the always-on wand as icon, and no word of the switched-off pylon.
         if (overview == null || overviewOff == null
-                || !overview.replace("icon: runicarrays:spell_pylon", "icon: runicarrays:attuning_wand").equals(overviewOff)) {
-            helper.fail("The pylons-off overview copy no longer matches overview.md apart from its icon");
+                || !overviewOff.contains("icon: runicarrays:attuning_wand") || !overviewOff.contains("chapter: start")
+                || overviewOff.contains("spell_pylon") || overviewOff.contains("Spell Pylon")) {
+            helper.fail("The pylons-off overview must keep its place, use the wand icon and never name the pylon");
             return;
         }
         // 1) the all-off overlay hides every feature page and parses cleanly

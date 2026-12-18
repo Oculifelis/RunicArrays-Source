@@ -50,7 +50,9 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ChainRelayBlockEntity be) {
-        if (!(level instanceof ServerLevel sl) || be.queue.isEmpty()) return;
+        if (!(level instanceof ServerLevel sl)) return;
+        if (sl.getGameTime() % 40 == Math.floorMod(pos.asLong(), 40)) be.pruneTargets(sl);
+        if (be.queue.isEmpty()) return;
         long now = sl.getGameTime();
         Iterator<PendingDispatch> it = new ArrayList<>(be.queue).iterator();
         while (it.hasNext()) {
@@ -58,7 +60,8 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
             if (now >= item.fireTick()) {
                 be.queue.remove(item);
                 be.setChanged();
-                for (BlockPos tPos : be.targets) {
+                // A copy: a receiver can loop back into this relay, which may prune its list.
+                for (BlockPos tPos : List.copyOf(be.targets)) {
                     if (sl.isLoaded(tPos) && sl.getBlockEntity(tPos) instanceof IChainTriggerable next) {
                         next.triggerFromChain(item.remainingDepth(), pos);
                     }
@@ -70,7 +73,9 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     @Override
     public boolean triggerFromChain(int remainingDepth, @Nullable BlockPos sourcePos) {
         // The relay spends one hop, so its recipients need at least one hop left.
-        if (!(level instanceof ServerLevel sl) || remainingDepth <= 1 || targets.isEmpty()) return false;
+        if (!(level instanceof ServerLevel sl) || remainingDepth <= 1) return false;
+        pruneTargets(sl);
+        if (targets.isEmpty()) return false;
         if (queue.size() >= 8) return false;
         if (linkedWellPos == null || !sl.isLoaded(linkedWellPos)
                 || !linkedWellPos.closerThan(worldPosition, RAConfig.WELL_LINK_RANGE.get() + 0.001)
@@ -94,7 +99,16 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
         }
     }
 
+    /**
+     * Drops links whose receiver is gone. Only loaded positions are checked: a receiver in an unloaded chunk keeps
+     * its link.
+     */
+    public void pruneTargets(ServerLevel sl) {
+        if (targets.removeIf(t -> sl.isLoaded(t) && !(sl.getBlockEntity(t) instanceof IChainTriggerable))) syncToClient();
+    }
+
     public boolean addTarget(BlockPos pos) {
+        if (level instanceof ServerLevel sl) pruneTargets(sl);
         if (!pos.equals(worldPosition) && !targets.contains(pos) && targets.size() < 6) {
             targets.add(pos.immutable());
             syncToClient();

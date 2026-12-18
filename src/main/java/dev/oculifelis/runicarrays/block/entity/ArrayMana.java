@@ -21,20 +21,41 @@ public final class ArrayMana {
     private ArrayMana() {}
 
     public static boolean canPay(ServerLevel sl, BlockPos at, @Nullable ArcaneWellBlockEntity well, @Nullable UUID owner, float cost) {
+        cost = Math.max(0f, cost);
         if (well != null && well.getStoredMana() >= cost) return true;
         ServerPlayer player = ownerInReach(sl, at, owner);
         return player != null && MagicData.getPlayerMagicData(player).getMana() >= cost;
     }
 
-    public static boolean pay(ServerLevel sl, BlockPos at, @Nullable ArcaneWellBlockEntity well, @Nullable UUID owner, float cost) {
-        if (well != null && well.consumeMana(cost)) return true;
+    /** A paid cast price; refund() gives it back when the cast then fails. */
+    public record Payment(@Nullable ArcaneWellBlockEntity well, @Nullable ServerPlayer player, float amount) {
+        public void refund() {
+            if (amount <= 0f) return;
+            if (well != null && !well.isRemoved()) {
+                well.refundMana(amount);
+            } else if (player != null) {
+                MagicData data = MagicData.getPlayerMagicData(player);
+                data.setMana(data.getMana() + amount);
+                PacketDistributor.sendToPlayer(player, new SyncManaPacket(data));
+            }
+        }
+    }
+
+    /**
+     * Takes the price before the cast runs, so anything the cast itself spends (a mirror bounce on a shared well)
+     * cannot leave the cast unpaid. Null when neither the well nor the owner can pay. A negative price counts as 0.
+     */
+    @Nullable
+    public static Payment pay(ServerLevel sl, BlockPos at, @Nullable ArcaneWellBlockEntity well, @Nullable UUID owner, float cost) {
+        cost = Math.max(0f, cost);
+        if (well != null && well.consumeMana(cost)) return new Payment(well, null, cost);
         ServerPlayer player = ownerInReach(sl, at, owner);
-        if (player == null) return false;
+        if (player == null) return null;
         MagicData data = MagicData.getPlayerMagicData(player);
-        if (data.getMana() < cost) return false;
+        if (data.getMana() < cost) return null;
         data.setMana(data.getMana() - cost);
         PacketDistributor.sendToPlayer(player, new SyncManaPacket(data));
-        return true;
+        return new Payment(null, player, cost);
     }
 
     @Nullable

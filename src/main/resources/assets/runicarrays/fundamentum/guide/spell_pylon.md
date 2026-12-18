@@ -30,6 +30,6 @@ Priority mobs are always picked first. A hostile pylon skips its owner and teamm
 
 ## Cost
 
-Each cast costs 1.25 times the spell's normal mana, and the cooldown is 1.25 times as long. If the well runs dry, the pylon stops.
+Each cast costs 1.25 times the spell's normal mana, and the cooldown is 1.25 times as long. If the well runs dry, the pylon draws on its owner's own mana while the owner is within 24 blocks. With neither, it stops.
 
 Made from polished basalt, gold ingots, Arcane Essence, an amethyst shard and common ink.

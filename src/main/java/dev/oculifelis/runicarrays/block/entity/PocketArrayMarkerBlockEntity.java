@@ -80,10 +80,16 @@ public class PocketArrayMarkerBlockEntity extends BlockEntity {
                 }
                 Vec3 dir = target.getEyePosition().subtract(origin);
                 ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
+                boolean cast = false;
                 if (caster != null) {
                     caster.setOwnerUuid(be.ownerUuid);
                     caster.setAllyCast(ally);
-                    caster.castAt(sl, origin, dir, spell, be.spellLevel, target);
+                    cast = caster.castAt(sl, origin, dir, spell, be.spellLevel, target);
+                }
+                if (!cast) {
+                    // The spell refused this target (or could not cast): keep the shot and try again shortly.
+                    be.castTimer = 10;
+                    return;
                 }
             }
             be.castsRemaining--;

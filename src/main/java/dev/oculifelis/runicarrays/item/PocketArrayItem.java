@@ -21,6 +21,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -156,15 +159,39 @@ public class PocketArrayItem extends Item {
                 }
                 marker.configure(part.id(), part.spellLevel(), sp.getUUID(), placed.size() * 10);
             }
-            if (!sp.getAbilities().instabuild) {
-                magicData.setMana(magicData.getMana() - totalManaCost);
+            float charged = sp.getAbilities().instabuild ? 0f : totalManaCost;
+            if (charged > 0f) {
+                magicData.setMana(magicData.getMana() - charged);
                 PacketDistributor.sendToPlayer(sp, new SyncManaPacket(magicData));
             }
             sp.getCooldowns().addCooldown(this, RAConfig.POCKET_ARRAY_COOLDOWN_TICKS.get());
+            refundIfUndone(sp, placed, charged);
             level.playSound(null, base, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.4f);
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * A protection mod can cancel the placement after this method returns; NeoForge then puts the old blocks back.
+     * Once the server gets to its queued tasks, a deployment with none of its markers left gets its mana and
+     * cooldown back.
+     */
+    private void refundIfUndone(ServerPlayer sp, List<BlockPos> placed, float charged) {
+        ServerLevel sl = sp.serverLevel();
+        MinecraftServer server = sl.getServer();
+        List<BlockPos> spots = List.copyOf(placed);
+        server.tell(new TickTask(server.getTickCount(), () -> {
+            for (BlockPos pos : spots) {
+                if (sl.getBlockEntity(pos) instanceof PocketArrayMarkerBlockEntity) return;
+            }
+            sp.getCooldowns().removeCooldown(this);
+            if (charged > 0f && !sp.isRemoved()) {
+                MagicData data = MagicData.getPlayerMagicData(sp);
+                data.setMana(data.getMana() + charged);
+                PacketDistributor.sendToPlayer(sp, new SyncManaPacket(data));
+            }
+        }));
     }
 
     @Override

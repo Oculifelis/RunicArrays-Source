@@ -76,6 +76,10 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         }
 
         if (be.tickCounter % 20 == 0) {
+            if (be.storedMana > be.getMaxMana()) {   // wellMaxMana was lowered after this well filled
+                be.storedMana = be.getMaxMana();
+                be.syncToClient();
+            }
             float trickle = RADataReload.getWellTrickle(sl.getBlockState(pos.below()));
             if (trickle > 0f) be.addMana(trickle);
             int range = RAConfig.WELL_LINK_RANGE.get();
@@ -108,10 +112,18 @@ public class ArcaneWellBlockEntity extends BlockEntity {
 
     public boolean consumeMana(float amount) {
         if (amount <= 0f) return true;
+        if (storedMana > getMaxMana()) storedMana = getMaxMana();
         if (storedMana < amount) return false;
         storedMana -= amount;
         syncToClient();
         return true;
+    }
+
+    /** Gives back mana taken for a cast that did not happen; never above the configured capacity. */
+    public void refundMana(float amount) {
+        if (amount <= 0f) return;
+        storedMana = Math.min(getMaxMana(), storedMana + amount);
+        syncToClient();
     }
 
     public void addLinkedNode(BlockPos nodePos) {
@@ -126,7 +138,8 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     public boolean handleInteract(Player player, ItemStack held, boolean sneaking) {
         if (level == null || storedMana >= getMaxMana()) return false;
         if (level.isClientSide) {
-            return held.isEmpty() ? sneaking : RADataReload.getWellFuelMana(held) > 0;
+            // The fuel list the server sent: a datapack can add or remove fuels the client does not ship with.
+            return held.isEmpty() ? sneaking : RADataReload.clientIsWellFuel(held);
         }
 
         if (!held.isEmpty()) {

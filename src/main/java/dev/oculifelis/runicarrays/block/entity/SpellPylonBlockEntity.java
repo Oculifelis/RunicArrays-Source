@@ -65,6 +65,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     @Nullable
     private BlockPos chainTargetPos;
     private int cooldownTicks = 0;
+    private int scanDelay = 0;
     private long clientBloomTick = -100;
 
     public SpellPylonBlockEntity(BlockPos pos, BlockState state) {
@@ -86,16 +87,21 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         float cost = (float) (spell.getManaCost(be.imprintedSpellLevel) * RAConfig.MANA_COST_MULTIPLIER.get() * beh.manaMultiplier());
         if (!ArrayMana.canPay(sl, pos, be.resolveWell(sl), be.ownerUuid, cost)) return;
 
+        if (be.scanDelay > 0) {
+            be.scanDelay--;
+            return;
+        }
         LivingEntity target = be.findTarget(sl, beh.range());
         if (target != null) {
             be.castSpellAt(sl, target.getEyePosition(), target, RAConfig.MAX_CHAIN_DEPTH.get());
+        } else {
+            be.scanDelay = 5;   // nothing in range: look again a quarter second later, not every tick
         }
     }
 
     private boolean isFriendly(ServerLevel level, LivingEntity entity) {
         if (ownerUuid == null) return false;
-        Player owner = level.getPlayerByUUID(ownerUuid);
-        return ownerUuid.equals(entity.getUUID()) || (owner != null && owner.isAlliedTo(entity));
+        return ownerUuid.equals(entity.getUUID()) || ArrayCasterEntity.isFriendOf(level, ownerUuid, entity);
     }
 
     @Nullable
@@ -157,13 +163,16 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         if (caster == null) return false;
         caster.setOwnerUuid(ownerUuid);
         caster.setAllyCast(targetMode == TargetMode.ALLY);
+        // Pay first: a mirror bounce during the cast may draw on the same well.
+        ArrayMana.Payment paid = ArrayMana.pay(sl, worldPosition, well, ownerUuid, manaCost);
+        if (paid == null) return false;
         boolean ok = caster.castAt(sl, castOrigin, lookDir, spell, imprintedSpellLevel, target);
         if (!ok) {
+            paid.refund();
             cooldownTicks = 20;
             setChanged();
             return false;
         }
-        ArrayMana.pay(sl, worldPosition, well, ownerUuid, manaCost);
         setChanged();
 
         int baseCd = Math.max(20, spell.getSpellCooldown());
@@ -191,7 +200,10 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public boolean handleInteract(Player player, ItemStack held, boolean sneaking) {
-        if (level == null || level.isClientSide) return true;
+        if (level == null) return false;
+        // The client claims the click only when the server will act on it, so placing blocks against
+        // this block or using other items on it still works without a client/server mismatch.
+        if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
         if (ownerUuid == null) ownerUuid = player.getUUID();
 
         // Imprint from Spellbook (does NOT consume book)

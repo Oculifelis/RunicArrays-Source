@@ -108,7 +108,8 @@ public final class RAConfig {
                 .define("renderIdleTethers", true);
         GLOWING_CRYSTALS = client.comment("Floating crystals, mirror rings, relay pips and pocket array markers light themselves. Off: they take the light around the block.")
                 .define("glowingCrystals", true);
-        PARTICLE_DENSITY = client.comment("Multiplies how many particles casts and blocks make. 0 turns them off.")
+        PARTICLE_DENSITY = client.comment("Multiplies how many beads travel along mana and chain tethers. 0 hides them.",
+                        "Particles from spells and from filling a well follow the game's own Particles setting.")
                 .defineInRange("particleDensity", 1.0, 0.0, 2.0);
         client.pop();
         CLIENT_SPEC = client.build();

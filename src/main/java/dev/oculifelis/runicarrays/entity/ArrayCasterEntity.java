@@ -124,7 +124,7 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
             spell.onServerPreCast(level, spellLevel, this, data);
             spell.onCast(level, spellLevel, this, CastSource.MOB, data);
             spell.onServerCastComplete(level, spellLevel, this, data, false);
-            MirrorBeams.afterArrayCast(level, this, spell, spellLevel);
+            if (dev.oculifelis.runicarrays.config.RAFeatures.WARD_MIRRORS.on()) MirrorBeams.afterArrayCast(level, this, spell, spellLevel);
             return true;
         } catch (RuntimeException | LinkageError error) {
             // A mismatched optional dependency can load successfully and fail only when this spell casts.
@@ -160,14 +160,29 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         if (RAConfig.ALLOW_FRIENDLY_FIRE.get()) return false;
         if (owner.equals(target.getUUID())) return true;
         if (target instanceof OwnableEntity pet && owner.equals(pet.getOwnerUUID())) return true;
-        Player player = level.getPlayerByUUID(owner);
-        return player != null && (player.isAlliedTo(target) || target.isAlliedTo(player));
+        return isFriendOf(level, owner, target);
     }
 
-    /** The owner's teammates, whatever allowFriendlyFire says. */
+    /**
+     * The owner's teammates, whatever allowFriendlyFire says. Works while the owner is in another dimension or
+     * offline: the scoreboard team is looked up by the owner's name.
+     */
     public static boolean isFriendOf(ServerLevel level, UUID owner, Entity target) {
-        Player player = level.getPlayerByUUID(owner);
-        return player != null && (player.isAlliedTo(target) || target.isAlliedTo(player));
+        Player player = level.getServer().getPlayerList().getPlayer(owner);
+        if (player == null) {
+            // Players outside the player list (fake players of other mods) are found in their own level.
+            for (ServerLevel l : level.getServer().getAllLevels()) {
+                player = l.getPlayerByUUID(owner);
+                if (player != null) break;
+            }
+        }
+        if (player != null) return player.isAlliedTo(target) || target.isAlliedTo(player);
+        var cache = level.getServer().getProfileCache();
+        if (cache == null) return false;
+        String name = cache.get(owner).map(com.mojang.authlib.GameProfile::getName).orElse(null);
+        if (name == null) return false;
+        net.minecraft.world.scores.PlayerTeam team = level.getScoreboard().getPlayersTeam(name);
+        return team != null && target.isAlliedTo(team);
     }
 
     /** Owner of the array behind a damage source, if any: the proxy caster itself or a shot it fired. */

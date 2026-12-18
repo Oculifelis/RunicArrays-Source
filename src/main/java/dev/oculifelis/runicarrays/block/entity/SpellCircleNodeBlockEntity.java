@@ -104,15 +104,17 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         if (be.triggerMode != TriggerMode.CHAIN_ONLY) {
             double inflate = be.triggerMode == TriggerMode.STEP ? 0.35 : 3.5;
             AABB box = new AABB(pos).inflate(inflate);
-            Player owner = be.ownerUuid == null ? null : sl.getPlayerByUUID(be.ownerUuid);
             List<LivingEntity> found = sl.getEntitiesOfClass(LivingEntity.class, box, entity -> {
-                if (!entity.isAlive() || entity instanceof ArrayCasterEntity) return false;
+                if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArrayCasterEntity) return false;
                 if (entity instanceof Enemy) return be.triggerMode != TriggerMode.PROXIMITY_PLAYER;
                 if (!(entity instanceof Player) || be.triggerMode == TriggerMode.PROXIMITY_HOSTILE) return false;
-                return RAConfig.ALLOW_FRIENDLY_FIRE.get() || (!entity.getUUID().equals(be.ownerUuid)
-                        && (owner == null || !owner.isAlliedTo(entity)));
+                return RAConfig.ALLOW_FRIENDLY_FIRE.get() || be.ownerUuid == null
+                        || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity);
             });
-            if (!found.isEmpty() && !be.castAlongNormal(sl, found.get(0), RAConfig.MAX_CHAIN_DEPTH.get())) {
+            if (found.isEmpty()) {
+                // Nobody there: look again a little later instead of every tick (Step reacts faster).
+                be.scanDelay = be.triggerMode == TriggerMode.STEP ? 2 : 5;
+            } else if (!be.castAlongNormal(sl, found.get(0), RAConfig.MAX_CHAIN_DEPTH.get())) {
                 // Usually an empty well: look again in half a second rather than every tick.
                 be.scanDelay = 10;
             }
@@ -142,13 +144,16 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
         if (caster == null) return false;
         caster.setOwnerUuid(ownerUuid);
+        // Pay first: a mirror bounce during the cast may draw on the same well.
+        ArrayMana.Payment paid = ArrayMana.pay(sl, worldPosition, well, ownerUuid, cost);
+        if (paid == null) return false;
         boolean ok = caster.castAt(sl, origin, dir, spell, spellLevel, triggerEntity);
         if (!ok) {
+            paid.refund();
             cooldownTicks = 20;
             setChanged();
             return false;
         }
-        ArrayMana.pay(sl, worldPosition, well, ownerUuid, cost);
         setChanged();
 
         int baseCd = Math.max(20, spell.getSpellCooldown());
@@ -176,7 +181,10 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     }
 
     public boolean handleInteract(Player player, ItemStack held, boolean sneaking) {
-        if (level == null || level.isClientSide) return true;
+        if (level == null) return false;
+        // The client claims the click only when the server will act on it, so placing blocks against
+        // this block or using other items on it still works without a client/server mismatch.
+        if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
         if (ownerUuid == null) ownerUuid = player.getUUID();
 
         if (!held.isEmpty() && ISpellContainer.isSpellContainer(held)) {

@@ -43,7 +43,7 @@ public final class RANetwork {
     }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToClient(VisualSettings.TYPE, VisualSettings.CODEC, (packet, ctx) -> ctx.enqueueWork(() -> RADataReload.setClientVisuals(packet)));
         registrar.playToClient(CastBloomPulse.TYPE, CastBloomPulse.STREAM_CODEC, RANetwork::handleCastBloom);
         registrar.playToClient(FilamentPulse.TYPE, FilamentPulse.STREAM_CODEC, RANetwork::handleFilamentPulse);

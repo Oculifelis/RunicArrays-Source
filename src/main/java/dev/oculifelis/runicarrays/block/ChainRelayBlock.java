@@ -1,6 +1,5 @@
 package dev.oculifelis.runicarrays.block;
 
-import dev.oculifelis.runicarrays.item.AttuningWandItem;
 import com.mojang.serialization.MapCodec;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
@@ -46,7 +45,8 @@ public class ChainRelayBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getMainHandItem().getItem() instanceof AttuningWandItem) return InteractionResult.PASS;
+        // Empty hand only: a held item (the wand, a block to place, food) keeps its own use.
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChainRelayBlockEntity be) {
             be.cycleDelay(player);
         }

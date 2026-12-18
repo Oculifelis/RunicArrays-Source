@@ -23,7 +23,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -135,6 +137,8 @@ public class WardMirrorBlockEntity extends BlockEntity {
             if (!rules.allowMirrorBounce()) return false;
             if (activeMode == LensMode.SPLIT && !rules.allowMirrorSplit()) activeMode = LensMode.REDIRECT;
         }
+        // A trident copy could still return to its owner's inventory through Loyalty, so tridents are never split.
+        if (activeMode == LensMode.SPLIT && proj instanceof ThrownTrident) activeMode = LensMode.REDIRECT;
         boolean hasMana = payManaOrFree(sl, proj, activeMode);
         if (!hasMana) {
             if (activeMode != LensMode.REDIRECT && payManaOrFree(sl, proj, LensMode.REDIRECT)) {
@@ -156,6 +160,8 @@ public class WardMirrorBlockEntity extends BlockEntity {
             speed *= 1.35;
             if (proj instanceof AbstractMagicProjectile amp) {
                 amp.setDamage(amp.getDamage() * 1.4f);
+            } else if (proj instanceof AbstractArrow arrow) {
+                arrow.setBaseDamage(arrow.getBaseDamage() * 1.4);
             }
         }
 
@@ -171,6 +177,9 @@ public class WardMirrorBlockEntity extends BlockEntity {
             float splitDmg = proj instanceof AbstractMagicProjectile amp ? amp.getDamage() * 0.6f : 0f;
             if (proj instanceof AbstractMagicProjectile amp) {
                 amp.setDamage(splitDmg);
+            } else if (proj instanceof AbstractArrow arrow) {
+                // Arrows from a datapack tag follow the same 60% rule; the copies take the lowered value with them.
+                arrow.setBaseDamage(arrow.getBaseDamage() * 0.6);
             }
             spawnSplitClone(sl, proj, rotateYaw(aim, 18.0), speed, splitDmg, bounces + 1, now);
             spawnSplitClone(sl, proj, rotateYaw(aim, -18.0), speed, splitDmg, bounces + 1, now);
@@ -197,6 +206,10 @@ public class WardMirrorBlockEntity extends BlockEntity {
             amp.shoot(dir.scale(speed));
         }
         clone.setDeltaMovement(dir.scale(speed));
+        // Split copies are never items: an arrow copy that could be picked up would duplicate ammo.
+        if (clone instanceof AbstractArrow arrow) {
+            arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        }
         CompoundTag cdata = clone.getPersistentData();
         cdata.putInt(TAG_BOUNCES, nextBounce);
         cdata.putLong(TAG_LAST_TICK, now);

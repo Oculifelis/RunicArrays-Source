@@ -18,7 +18,7 @@ Spellforge Stone is the default. The Resource Packs screen in Options lists Wiza
 
 ## Which spells can cast
 
-Use spell-registry tags in `data/runicarrays/tags/irons_spellbooks/spells/`. Add an entry to `array_attacks.json` for aimed, one-shot world casts, or `array_ally_spells.json` for casts that benefit an ally at a world position. Put exclusions in `blacklisted_spells.json`. The blacklist and disabled settings take priority. Unknown, caster-only and sustained spells stay player-cast by default. Pocket arrays accept only eligible attacks.
+Use spell-registry tags in `data/runicarrays/tags/irons_spellbooks/spells/`. Add an entry to `array_attacks.json` for aimed, one-shot world casts, or `array_ally_spells.json` for casts that benefit an ally at a world position. Put exclusions in `blacklisted_spells.json`. The blacklist and disabled settings take priority. Unknown, caster-only and sustained spells stay player-cast by default. Pocket arrays accept eligible attacks, which fire at enemies, and eligible ally spells, which go to the owner or a teammate.
 
 An addon or datapack can contribute entries with `"replace": false`. For an optional dependency, a value such as `{"id":"my_addon:air_bolt","required":false}` keeps the pack usable without that mod. Addons can also contribute their own nested tags. A school's colour or name does not specify a spell's target.
 
