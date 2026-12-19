@@ -57,6 +57,10 @@ public class WardMirrorBlockEntity extends BlockEntity {
             this.manaCost = manaCost;
         }
 
+        public Component displayName() {
+            return Component.translatable("mode.runicarrays.lens." + name().toLowerCase(java.util.Locale.ROOT));
+        }
+
         public static LensMode fromKey(String key) {
             return switch (key.toLowerCase()) {
                 case "split" -> SPLIT;
@@ -80,6 +84,8 @@ public class WardMirrorBlockEntity extends BlockEntity {
     private int pitchStep = 0; // -1 (down 25), 0 (level), +1 (up 25)
     @Nullable
     private BlockPos linkedWellPos;
+    @Nullable
+    private UUID ownerUuid;
     private long clientFlashTick = -100;
     private int clientFlashColor = 0x4EE8FF;
 
@@ -289,6 +295,9 @@ public class WardMirrorBlockEntity extends BlockEntity {
         return proj.getOwner() instanceof Player && !proj.getPersistentData().getBoolean(TAG_ARRAY_SHOT);
     }
 
+    @Nullable public UUID getOwnerUuid() { return ownerUuid; }
+    public void setOwnerUuid(@Nullable UUID uuid) { ownerUuid = uuid; setChanged(); }
+
     public void rotateFacing(boolean changePitch, @Nullable Player player) {
         if (changePitch) {
             pitchStep = pitchStep >= 1 ? -1 : pitchStep + 1;
@@ -367,11 +376,13 @@ public class WardMirrorBlockEntity extends BlockEntity {
         tag.putInt("YawStep", yawStep);
         tag.putInt("PitchStep", pitchStep);
         if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
+        if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         if (tag.contains("Lens")) {
             lens = ItemStack.parseOptional(registries, tag.getCompound("Lens"));
             lensMode = modeOf(lens);

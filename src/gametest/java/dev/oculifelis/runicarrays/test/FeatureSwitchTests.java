@@ -68,14 +68,15 @@ public class FeatureSwitchTests {
                 }
             }
             for (String r : g.recipes()) {
-                if (server.getRecipeManager().byKey(RunicArraysMod.id(r)).isPresent() != on) {
-                    helper.fail("Recipe runicarrays:" + r + " present != " + g.feature().key() + "=" + on);
+                boolean usable = FeatureGate.usable(g.feature());
+                if (server.getRecipeManager().byKey(RunicArraysMod.id(r)).isPresent() != usable) {
+                    helper.fail("Recipe runicarrays:" + r + " present != usable " + g.feature().key() + "=" + usable);
                     return;
                 }
             }
             for (String a : g.advancements()) {
                 // a child advancement also carries its parents' conditions, so it needs every group it names
-                boolean want = on && advancementGroupsOn(a);
+                boolean want = FeatureGate.usable(g.feature()) && advancementGroupsOn(a);
                 if ((server.getAdvancements().get(RunicArraysMod.id(a)) != null) != want) {
                     helper.fail("Advancement runicarrays:" + a + " present != expected " + want);
                     return;
@@ -108,6 +109,8 @@ public class FeatureSwitchTests {
             return true;
         }
         if (json == null) return true;
+        // an "or" block passes when any group in it is on; usable() covers the one in use (pylons or circles)
+        json = json.replaceAll("(?s)\\{\\s*\"type\"\\s*:\\s*\"neoforge:or\".*?\\]\\s*\\}", "");
         var m = java.util.regex.Pattern.compile("\"feature\"\\s*:\\s*\"([a-z_]+)\"").matcher(json);
         while (m.find()) {
             if (!RAFeatures.byKey(m.group(1)).map(RAFeatures::on).orElse(true)) return false;

@@ -43,9 +43,6 @@ public class WardMirrorBER implements BlockEntityRenderer<WardMirrorBlockEntity>
                 RAConfig.crystalLight(packedLight), packedOverlay);
         pose.popPose();
 
-        // Diegetic aiming ray
-        RunicVfx.drawRibbon(pose, buf, origin, origin.add(aim.scale(0.95)), r, g, b, 0.72f, 0.024f);
-
         // Starburst flash when intercepting/splitting a spell!
         float flash = be.getClientFlashFactor(partialTick);
         if (flash > 0.01f) {

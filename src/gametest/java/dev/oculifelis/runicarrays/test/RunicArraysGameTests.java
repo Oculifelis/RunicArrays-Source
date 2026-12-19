@@ -245,7 +245,7 @@ public class RunicArraysGameTests {
         var rm = helper.getLevel().getRecipeManager();
         for (String name : expected) {
             // a switched-off group drops its recipe on purpose (FeatureSwitchTests checks that)
-            if (!FeatureGate.on(name)) continue;
+            if (!FeatureGate.usable(name)) continue;
             if (rm.byKey(RunicArraysMod.id(name)).isEmpty()) {
                 helper.fail("Missing or broken recipe: runicarrays:" + name);
                 return;
@@ -329,7 +329,7 @@ public class RunicArraysGameTests {
         String[] covered = {"spell_pylon", "spell_circle_node", "ward_mirror", "arcane_well", "chain_relay",
                 "attuning_wand", "redirect_lens", "split_lens", "overcharge_lens", "pocket_array"};
         for (String item : covered) {
-            if (!FeatureGate.on(item)) continue;
+            if (!FeatureGate.usable(item)) continue;
             if (Guides.pageFor(lib, FId.of("runicarrays", item), FeatureGate.EVERYTHING) == null) {
                 helper.fail("No guide page explains runicarrays:" + item);
                 return;

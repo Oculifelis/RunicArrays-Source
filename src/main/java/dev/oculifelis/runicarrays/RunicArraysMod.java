@@ -108,9 +108,16 @@ public class RunicArraysMod {
             }
         }
         // A switched-off group gets a fixed pack that hides its guide pages (they name items that are not registered).
+        // Relays also hide without wells (they run on well mana), and Pocket Arrays without both pylons and circles
+        // (nothing can teach them a spell); their recipes carry the same conditions.
         for (RAFeatures f : List.of(RAFeatures.SPELL_PYLONS, RAFeatures.SPELL_CIRCLES, RAFeatures.WARD_MIRRORS,
                 RAFeatures.ARCANE_WELLS, RAFeatures.CHAIN_RELAYS, RAFeatures.POCKET_ARRAYS)) {
-            if (f.on()) continue;
+            boolean usable = f.on() && switch (f) {
+                case CHAIN_RELAYS -> RAFeatures.ARCANE_WELLS.on();
+                case POCKET_ARRAYS -> RAFeatures.SPELL_PYLONS.on() || RAFeatures.SPELL_CIRCLES.on();
+                default -> true;
+            };
+            if (usable) continue;
             event.addPackFinders(id("featurepacks/" + f.key()), PackType.CLIENT_RESOURCES,
                     Component.translatable("pack.runicarrays.feature_off." + f.key()), PackSource.BUILT_IN, true, Pack.Position.TOP);
         }

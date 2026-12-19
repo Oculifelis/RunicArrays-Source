@@ -2,10 +2,13 @@ package dev.oculifelis.runicarrays.block;
 
 import com.mojang.serialization.MapCodec;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
+import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -44,10 +47,19 @@ public class ChainRelayBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof ChainRelayBlockEntity be) {
+            be.setOwnerUuid(p.getUUID());
+        }
+        super.setPlacedBy(level, pos, state, placer, stack);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         // Empty hand only: a held item (the wand, a block to place, food) keeps its own use.
         if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChainRelayBlockEntity be) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ChainRelayBlockEntity be
+                && DeviceAccess.mayChange(level, be.getOwnerUuid(), player)) {
             be.cycleDelay(player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

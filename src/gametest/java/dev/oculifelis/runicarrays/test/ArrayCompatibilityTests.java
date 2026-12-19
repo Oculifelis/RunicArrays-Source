@@ -269,7 +269,7 @@ public class ArrayCompatibilityTests {
         var manager = helper.getLevel().getServer().getAdvancements();
         for (String name : new String[]{"arcane_well","attuning_wand","chain_relay","overcharge_lens","pocket_array",
                 "redirect_lens","spell_circle_node","spell_pylon","split_lens","ward_mirror"}) {
-            if (!FeatureGate.on(name)) continue; // a switched-off group drops its unlock on purpose
+            if (!FeatureGate.usable(name)) continue; // a switched-off group drops its unlock on purpose
             var advancement = manager.get(RunicArraysMod.id("recipes/" + name));
             helper.assertTrue(advancement != null && advancement.value().rewards().recipes().contains(RunicArraysMod.id(name)),
                     "Missing recipe-book unlock for " + name);

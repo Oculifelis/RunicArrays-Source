@@ -20,55 +20,55 @@
         "down": {
           "texture": "#crystal",
           "uv": [
-            7,
-            7,
-            9,
-            9
+            12,
+            0,
+            14,
+            2
           ]
         },
         "up": {
           "texture": "#crystal",
           "uv": [
-            7,
-            7,
-            9,
-            9
+            12,
+            0,
+            14,
+            2
           ]
         },
         "north": {
           "texture": "#crystal",
           "uv": [
             7,
-            12,
+            13,
             9,
-            14
+            15
           ]
         },
         "south": {
           "texture": "#crystal",
           "uv": [
             7,
-            12,
+            13,
             9,
-            14
+            15
           ]
         },
         "west": {
           "texture": "#crystal",
           "uv": [
             7,
-            12,
+            13,
             9,
-            14
+            15
           ]
         },
         "east": {
           "texture": "#crystal",
           "uv": [
             7,
-            12,
+            13,
             9,
-            14
+            15
           ]
         }
       },
@@ -103,19 +103,19 @@
         "down": {
           "texture": "#crystal",
           "uv": [
-            6,
-            6,
-            10,
-            10
+            0,
+            0,
+            4,
+            4
           ]
         },
         "up": {
           "texture": "#crystal",
           "uv": [
-            6,
-            6,
-            10,
-            10
+            0,
+            0,
+            4,
+            4
           ]
         },
         "north": {
@@ -186,55 +186,55 @@
         "down": {
           "texture": "#crystal",
           "uv": [
-            7,
-            7,
-            9,
-            9
+            12,
+            0,
+            14,
+            2
           ]
         },
         "up": {
           "texture": "#crystal",
           "uv": [
-            7,
-            7,
-            9,
-            9
+            12,
+            0,
+            14,
+            2
           ]
         },
         "north": {
           "texture": "#crystal",
           "uv": [
             7,
-            4,
+            3,
             9,
-            6
+            5
           ]
         },
         "south": {
           "texture": "#crystal",
           "uv": [
             7,
-            4,
+            3,
             9,
-            6
+            5
           ]
         },
         "west": {
           "texture": "#crystal",
           "uv": [
             7,
-            4,
+            3,
             9,
-            6
+            5
           ]
         },
         "east": {
           "texture": "#crystal",
           "uv": [
             7,
-            4,
+            3,
             9,
-            6
+            5
           ]
         }
       },

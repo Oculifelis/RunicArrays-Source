@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 
 public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggerable {
     private static final int[] DELAY_STEPS = {5, 10, 20, 40}; // 0.25s, 0.5s, 1.0s, 2.0s
@@ -36,6 +37,10 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     public record ClientPulse(BlockPos targetPos, long startTick, int durationTicks, int color) {}
 
     @Nullable private BlockPos linkedWellPos;
+    @Nullable private UUID ownerUuid;
+
+    @Nullable public UUID getOwnerUuid() { return ownerUuid; }
+    public void setOwnerUuid(@Nullable UUID uuid) { ownerUuid = uuid; setChanged(); }
 
     public void setLinkedWellPos(@Nullable BlockPos pos) { linkedWellPos = pos; syncToClient(); }
     @Nullable public BlockPos getLinkedWellPos() { return linkedWellPos; }
@@ -148,6 +153,7 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putInt("DelayIndex", delayIndex);
+        if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
         if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
         ListTag pending = new ListTag();
         for (var dispatch : queue) {
@@ -166,6 +172,7 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         delayIndex = Math.floorMod(tag.getInt("DelayIndex"), DELAY_STEPS.length);
+        ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         linkedWellPos = tag.contains("WellPos") ? NbtUtils.readBlockPos(tag, "WellPos").orElse(null) : null;
         queue.clear();
         ListTag pending = tag.getList("Pending", Tag.TAG_COMPOUND);

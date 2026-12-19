@@ -12,6 +12,8 @@ import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
 import io.redspace.ironsspellbooks.api.spells.SpellData;
+import io.redspace.ironsspellbooks.api.spells.SpellSlot;
+import io.redspace.ironsspellbooks.item.SpellBook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -44,6 +46,9 @@ import java.util.UUID;
 public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTriggerable {
     public enum TriggerMode {
         STEP, PROXIMITY, PROXIMITY_HOSTILE, PROXIMITY_PLAYER, REDSTONE, CHAIN_ONLY;
+        public Component displayName() {
+            return Component.translatable("mode.runicarrays.trigger." + name().toLowerCase(java.util.Locale.ROOT));
+        }
         public TriggerMode next() {
             TriggerMode[] vals = values();
             return vals[(ordinal() + 1) % vals.length];
@@ -54,6 +59,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     @Nullable
     private ResourceLocation spellId;
     private int spellLevel = 1;
+    private int bookSlotCursor = 0;
     private TriggerMode triggerMode = TriggerMode.STEP;
     @Nullable
     private UUID ownerUuid;
@@ -185,7 +191,33 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         // The client claims the click only when the server will act on it, so placing blocks against
         // this block or using other items on it still works without a client/server mismatch.
         if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
+        boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
+        if (acts && !DeviceAccess.mayChange(level, ownerUuid, player)) return true;
         if (ownerUuid == null) ownerUuid = player.getUUID();
+
+        // Copy from a spellbook, like the pylon: the book stays in the hand, each click takes its next active spell
+        if (held.getItem() instanceof SpellBook && ISpellContainer.isSpellContainer(held)) {
+            List<SpellSlot> slots = ISpellContainer.get(held).getActiveSpells();
+            if (!slots.isEmpty()) {
+                SpellSlot slot = slots.get(bookSlotCursor % slots.size());
+                bookSlotCursor = (bookSlotCursor + 1) % slots.size();
+                if (!ArraySpells.accepts(slot.getSpell(), false)) {
+                    player.displayClientMessage(Component.translatable("message.runicarrays.unsupported"), true);
+                    return true;
+                }
+                if (!storedScroll.isEmpty()) {
+                    if (!player.getInventory().add(storedScroll.copy())) player.drop(storedScroll.copy(), false);
+                    storedScroll = ItemStack.EMPTY;
+                }
+                spellId = slot.getSpell().getSpellResource();
+                spellLevel = Math.max(1, slot.getLevel());
+                syncToClient();
+                level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.6f, 1.3f);
+                player.displayClientMessage(Component.translatable("message.runicarrays.imprinted",
+                        slot.getSpell().getDisplayName(player), spellLevel), true);
+                return true;
+            }
+        }
 
         if (!held.isEmpty() && ISpellContainer.isSpellContainer(held)) {
             SpellData data = ISpellContainer.get(held).getSpellAtIndex(0);
@@ -223,7 +255,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     public void cycleTriggerMode(Player player) {
         triggerMode = triggerMode.next();
         syncToClient();
-        player.displayClientMessage(Component.translatable("message.runicarrays.trigger_mode", triggerMode.name()), true);
+        player.displayClientMessage(Component.translatable("message.runicarrays.trigger_mode", triggerMode.displayName()), true);
     }
 
     public void setSpellDirect(ResourceLocation id, int lvl) {
@@ -233,6 +265,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     }
 
     public void setOwnerUuid(@Nullable UUID uuid) { this.ownerUuid = uuid; setChanged(); }
+    @Nullable public UUID getOwnerUuid() { return ownerUuid; }
     public void setLinkedWellPos(@Nullable BlockPos pos) { this.linkedWellPos = pos; syncToClient(); }
     public void setChainTargetPos(@Nullable BlockPos pos) { this.chainTargetPos = pos; syncToClient(); }
     @Nullable public BlockPos getLinkedWellPos() { return linkedWellPos; }

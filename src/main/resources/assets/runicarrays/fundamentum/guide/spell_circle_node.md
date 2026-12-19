@@ -11,7 +11,7 @@ order: 2
 
 The Spell Circle sits flat on any block face and casts its spell straight out from that face, with mana from a linked [Arcane Well](runicarrays:arcane_well).
 
-Click it with a spell scroll to slot it. Sneak-click it with an empty hand to take the scroll back.
+Click it with a spell scroll to slot it. Sneak-click it with an empty hand to take the scroll back. Click it with a spellbook to copy the book's spell without using up the book. Each click moves to the book's next spell.
 
 {{image runicarrays:textures/guide/circle_aim.png 192x80}}
 

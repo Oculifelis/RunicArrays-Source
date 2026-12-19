@@ -2,6 +2,7 @@ package dev.oculifelis.runicarrays.item;
 
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
+import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import dev.oculifelis.runicarrays.block.entity.IChainTriggerable;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellPylonBlockEntity;
@@ -22,6 +23,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.List;
+import java.util.UUID;
+
+import org.jetbrains.annotations.Nullable;
 
 public class AttuningWandItem extends Item {
     public AttuningWandItem(Properties props) { super(props); }
@@ -69,6 +73,10 @@ public class AttuningWandItem extends Item {
             int range = RAConfig.WELL_LINK_RANGE.get();
             if (source.distSqr(clicked) <= (double) range * range && !level.isClientSide) {
                 BlockEntity srcBe = level.isLoaded(source) ? level.getBlockEntity(source) : null;
+                // A well link changes the clicked device; a chain link changes the source caster or relay
+                if (!DeviceAccess.mayChange(level, ownerOf(srcBe instanceof ArcaneWellBlockEntity ? be : srcBe), player)) {
+                    return InteractionResult.FAIL;
+                }
                 if (srcBe instanceof ArcaneWellBlockEntity well) {
                     if (be instanceof SpellPylonBlockEntity p) { p.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
                     else if (be instanceof SpellCircleNodeBlockEntity c) { c.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
@@ -103,13 +111,22 @@ public class AttuningWandItem extends Item {
         }
 
         // Plain right-click cycles modes/angles when unbound
-        if (!level.isClientSide) {
+        if (!level.isClientSide && (be == null || DeviceAccess.mayChange(level, ownerOf(be), player))) {
             if (be instanceof SpellPylonBlockEntity p) { p.cycleTargetMode(player); return InteractionResult.SUCCESS; }
             if (be instanceof SpellCircleNodeBlockEntity c) { c.cycleTriggerMode(player); return InteractionResult.SUCCESS; }
             if (be instanceof WardMirrorBlockEntity m) { m.rotateFacing(false, player); return InteractionResult.SUCCESS; }
             if (be instanceof ChainRelayBlockEntity r) { r.cycleDelay(player); return InteractionResult.SUCCESS; }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Nullable
+    private static UUID ownerOf(@Nullable BlockEntity be) {
+        if (be instanceof SpellPylonBlockEntity p) return p.getOwnerUuid();
+        if (be instanceof SpellCircleNodeBlockEntity c) return c.getOwnerUuid();
+        if (be instanceof WardMirrorBlockEntity m) return m.getOwnerUuid();
+        if (be instanceof ChainRelayBlockEntity r) return r.getOwnerUuid();
+        return null;
     }
 
     @Override

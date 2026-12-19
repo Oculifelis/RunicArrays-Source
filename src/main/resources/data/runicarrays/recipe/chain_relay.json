@@ -3,6 +3,10 @@
     {
       "type": "runicarrays:feature",
       "feature": "chain_relays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
     }
   ],
   "type": "minecraft:crafting_shaped",

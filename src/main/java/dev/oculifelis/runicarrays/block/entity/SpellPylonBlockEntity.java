@@ -46,6 +46,9 @@ import java.util.UUID;
 public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggerable {
     public enum TargetMode {
         HOSTILE, BOSS, ALLY, CHAIN_ONLY;
+        public Component displayName() {
+            return Component.translatable("mode.runicarrays.target." + name().toLowerCase(java.util.Locale.ROOT));
+        }
         public TargetMode next() {
             TargetMode[] vals = values();
             return vals[(ordinal() + 1) % vals.length];
@@ -204,6 +207,8 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         // The client claims the click only when the server will act on it, so placing blocks against
         // this block or using other items on it still works without a client/server mismatch.
         if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
+        boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
+        if (acts && !DeviceAccess.mayChange(level, ownerUuid, player)) return true;
         if (ownerUuid == null) ownerUuid = player.getUUID();
 
         // Imprint from Spellbook (does NOT consume book)
@@ -277,7 +282,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     public void cycleTargetMode(Player player) {
         targetMode = targetMode.next();
         syncToClient();
-        player.displayClientMessage(Component.translatable("message.runicarrays.target_mode", targetMode.name()), true);
+        player.displayClientMessage(Component.translatable("message.runicarrays.target_mode", targetMode.displayName()), true);
     }
 
     public void setImprintedSpellDirect(ResourceLocation spellId, int spellLevel) {
@@ -287,6 +292,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public void setOwnerUuid(@Nullable UUID uuid) { this.ownerUuid = uuid; setChanged(); }
+    @Nullable public UUID getOwnerUuid() { return ownerUuid; }
     public void setLinkedWellPos(@Nullable BlockPos pos) { this.linkedWellPos = pos; syncToClient(); }
     public void setChainTargetPos(@Nullable BlockPos pos) { this.chainTargetPos = pos; syncToClient(); }
     @Nullable public BlockPos getLinkedWellPos() { return linkedWellPos; }

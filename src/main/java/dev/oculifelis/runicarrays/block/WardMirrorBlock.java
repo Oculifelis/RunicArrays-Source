@@ -1,6 +1,7 @@
 package dev.oculifelis.runicarrays.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.item.PrismFocusLensItem;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
@@ -12,6 +13,7 @@ import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -54,12 +56,13 @@ public class WardMirrorBlock extends BaseEntityBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof PrismFocusLensItem lens) {
             if (level.getBlockEntity(pos) instanceof WardMirrorBlockEntity be) {
-                if (!level.isClientSide && !ItemStack.isSameItemSameComponents(be.getLens(), stack)) {
+                if (!level.isClientSide && !ItemStack.isSameItemSameComponents(be.getLens(), stack)
+                        && DeviceAccess.mayChange(level, be.getOwnerUuid(), player)) {
                     ItemStack old = be.swapLens(stack.copyWithCount(1));
                     if (!player.getAbilities().instabuild) stack.shrink(1);
                     if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
                     level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 1.5f);
-                    player.displayClientMessage(Component.translatable("message.runicarrays.mirror_mode", be.getLensMode().name()), true);
+                    player.displayClientMessage(Component.translatable("message.runicarrays.mirror_mode", be.getLensMode().displayName()), true);
                 }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -76,10 +79,19 @@ public class WardMirrorBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (!level.isClientSide && placer instanceof Player p && level.getBlockEntity(pos) instanceof WardMirrorBlockEntity be) {
+            be.setOwnerUuid(p.getUUID());
+        }
+        super.setPlacedBy(level, pos, state, placer, stack);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         // Empty hand only: a held item (the wand, a block to place, food) keeps its own use.
         if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof WardMirrorBlockEntity be) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof WardMirrorBlockEntity be
+                && DeviceAccess.mayChange(level, be.getOwnerUuid(), player)) {
             be.rotateFacing(player.isShiftKeyDown(), player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

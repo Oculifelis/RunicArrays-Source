@@ -19,6 +19,7 @@ public final class RAConfig {
     public static final ModConfigSpec.BooleanValue OWNER_MANA_FALLBACK;
     public static final ModConfigSpec.IntValue OWNER_MANA_RANGE;
     public static final ModConfigSpec.BooleanValue MIRROR_BEAMS;
+    public static final ModConfigSpec.BooleanValue OWNER_ONLY_DEVICES;
 
     public static final ModConfigSpec.DoubleValue CIRCLE_BLOOM_OPACITY;
     public static final ModConfigSpec.BooleanValue RENDER_IDLE_TETHERS;
@@ -97,6 +98,8 @@ public final class RAConfig {
                 .defineInRange("ownerManaRange", 24, 1, 256);
         MIRROR_BEAMS = server.comment("Ward Mirrors turn instant ray spells listed in runicarrays/mirror_beams.")
                 .define("mirrorBeams", true);
+        OWNER_ONLY_DEVICES = server.comment("Only the owner, the owner's teammates and operators can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links). Off lets anyone change them.")
+                .define("ownerOnlyDevices", false);
         server.pop();
         SERVER_SPEC = server.build();
 

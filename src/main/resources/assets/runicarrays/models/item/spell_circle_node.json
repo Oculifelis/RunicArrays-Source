@@ -12,8 +12,7 @@
     "body_dark_join_2": "runicarrays:block/spell_circle_node/body_dark_join_2",
     "body_dark_join_3": "runicarrays:block/spell_circle_node/body_dark_join_3",
     "body_dark_join": "runicarrays:block/spell_circle_node/body_dark_join",
-    "rune_join": "runicarrays:block/spell_circle_node/rune_join",
-    "rune_join_2": "runicarrays:block/spell_circle_node/rune_join_2"
+    "rune_join": "runicarrays:block/spell_circle_node/rune_join"
   },
   "elements": [
     {
@@ -1711,1899 +1710,699 @@
       }
     },
     {
-      "from": [
-        4.571428571428571,
-        11,
-        13
-      ],
-      "to": [
-        11.428571428571429,
-        11.05,
-        14
-      ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            2,
-            11.4286,
-            3
-          ]
-        },
-        "up": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            13,
-            11.4286,
-            14
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            13,
-            4.95,
-            14,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            2,
-            4.95,
-            3,
-            5
-          ]
-        }
-      },
       "name": "rune_ring_outer_s",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      }
-    },
-    {
       "from": [
-        4.571428571428571,
-        11,
-        2
+        5,
+        11.0,
+        13.0
       ],
       "to": [
-        11.428571428571429,
-        11.05,
-        3
+        11,
+        11.06,
+        14.0
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
+        "up": {
           "uv": [
-            4.5714,
+            5,
             13,
-            11.4286,
+            11,
             14
-          ]
-        },
-        "up": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            2,
-            11.4286,
-            3
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            2,
-            4.95,
-            3,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            13,
-            4.95,
-            14,
-            5
-          ]
+          ],
+          "texture": "#rune"
         }
-      },
+      }
+    },
+    {
       "name": "rune_ring_outer_n",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "from": [
+        5,
+        11.0,
+        2.0
+      ],
+      "to": [
+        11,
+        11.06,
+        3.0
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            2,
+            11,
+            3
+          ],
+          "texture": "#rune"
+        }
       }
     },
     {
-      "from": [
-        13,
-        11,
-        4.571428571428571
-      ],
-      "to": [
-        14,
-        11.05,
-        11.428571428571429
-      ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            13,
-            4.5714,
-            14,
-            11.4286
-          ]
-        },
-        "up": {
-          "texture": "#rune",
-          "uv": [
-            13,
-            4.5714,
-            14,
-            11.4286
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            2,
-            4.95,
-            3,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            13,
-            4.95,
-            14,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        }
-      },
       "name": "rune_ring_outer_e",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      }
-    },
-    {
       "from": [
-        2,
-        11,
-        4.571428571428571
+        13.0,
+        11.0,
+        5
       ],
       "to": [
-        3,
-        11.05,
-        11.428571428571429
+        14.0,
+        11.06,
+        11
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            2,
-            4.5714,
-            3,
-            11.4286
-          ]
-        },
         "up": {
-          "texture": "#rune",
-          "uv": [
-            2,
-            4.5714,
-            3,
-            11.4286
-          ]
-        },
-        "north": {
-          "texture": "#rune",
           "uv": [
             13,
-            4.95,
+            5,
             14,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
+            11
+          ],
+          "texture": "#rune"
+        }
+      }
+    },
+    {
+      "name": "rune_ring_outer_w",
+      "from": [
+        2.0,
+        11.0,
+        5
+      ],
+      "to": [
+        3.0,
+        11.06,
+        11
+      ],
+      "faces": {
+        "up": {
           "uv": [
             2,
-            4.95,
+            5,
             3,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            4.5714,
-            4.95,
-            11.4286,
-            5
-          ]
+            11
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_outer_w",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_outer_diag",
       "from": [
-        10.542457743498462,
+        10.025126,
         10.99,
-        11.86073232369244
+        11.646447
       ],
       "to": [
-        14.17900690388642,
-        11.04,
-        12.86073232369244
+        14.267767,
+        11.03,
+        12.646447
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            10.5425,
-            3.1393,
-            14.179,
-            4.1393
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            10.5425,
-            11.8607,
-            14.179,
-            12.8607
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            1.821,
-            4.94,
-            5.4575,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            10.5425,
-            4.94,
-            14.179,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            11.8607,
-            4.94,
-            12.8607,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            3.1393,
-            4.94,
-            4.1393,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_outer_diag",
       "rotation": {
-        "axis": "y",
         "angle": 45,
+        "axis": "y",
         "origin": [
-          12.36073232369244,
-          11,
-          12.36073232369244
+          12.146447,
+          11.0,
+          12.146447
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            10,
+            12,
+            14,
+            13
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_outer_diag",
       "from": [
-        1.8209930961135803,
+        1.732233,
         10.99,
-        3.1392676763075595
+        3.353553
       ],
       "to": [
-        5.457542256501538,
-        11.04,
-        4.1392676763075595
+        5.974874,
+        11.03,
+        4.353553
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            1.821,
-            11.8607,
-            5.4575,
-            12.8607
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            1.821,
-            3.1393,
-            5.4575,
-            4.1393
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            10.5425,
-            4.94,
-            14.179,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            1.821,
-            4.94,
-            5.4575,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            3.1393,
-            4.94,
-            4.1393,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            11.8607,
-            4.94,
-            12.8607,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_outer_diag",
       "rotation": {
-        "axis": "y",
         "angle": 45,
-        "origin": [
-          3.6392676763075595,
-          11,
-          3.6392676763075595
-        ],
-        "rescale": false
-      },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      }
-    },
-    {
-      "from": [
-        10.542457743498462,
-        10.99,
-        3.1392676763075595
-      ],
-      "to": [
-        14.17900690388642,
-        11.04,
-        4.1392676763075595
-      ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            10.5425,
-            11.8607,
-            14.179,
-            12.8607
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            10.5425,
-            3.1393,
-            14.179,
-            4.1393
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            1.821,
-            4.94,
-            5.4575,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            10.5425,
-            4.94,
-            14.179,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            3.1393,
-            4.94,
-            4.1393,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            11.8607,
-            4.94,
-            12.8607,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_outer_diag",
-      "rotation": {
         "axis": "y",
-        "angle": -45,
         "origin": [
-          12.36073232369244,
-          11,
-          3.6392676763075595
+          3.853553,
+          11.0,
+          3.853553
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      }
-    },
-    {
-      "from": [
-        1.8209930961135803,
-        10.99,
-        11.86073232369244
-      ],
-      "to": [
-        5.457542256501538,
-        11.04,
-        12.86073232369244
-      ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            1.821,
-            3.1393,
-            5.4575,
-            4.1393
-          ]
-        },
         "up": {
-          "texture": "#rune_join",
           "uv": [
-            1.821,
-            11.8607,
-            5.4575,
-            12.8607
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            10.5425,
-            4.94,
-            14.179,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            1.821,
-            4.94,
-            5.4575,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            11.8607,
-            4.94,
-            12.8607,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            3.1393,
-            4.94,
-            4.1393,
-            4.99
-          ]
+            2,
+            3,
+            6,
+            4
+          ],
+          "texture": "#rune_join"
         }
-      },
-      "name": "rune_ring_outer_diag",
-      "rotation": {
-        "axis": "y",
-        "angle": -45,
-        "origin": [
-          3.6392676763075595,
-          11,
-          12.36073232369244
-        ],
-        "rescale": false
-      },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_outer_diag",
       "from": [
-        6.057142857142857,
-        11,
-        10.6
+        10.025126,
+        10.99,
+        3.353553
       ],
       "to": [
-        9.942857142857143,
-        11.05,
+        14.267767,
+        11.03,
+        4.353553
+      ],
+      "rotation": {
+        "angle": -45,
+        "axis": "y",
+        "origin": [
+          12.146447,
+          11.0,
+          3.853553
+        ],
+        "rescale": false
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            10,
+            3,
+            14,
+            4
+          ],
+          "texture": "#rune_join"
+        }
+      }
+    },
+    {
+      "name": "rune_ring_outer_diag",
+      "from": [
+        1.732233,
+        10.99,
+        11.646447
+      ],
+      "to": [
+        5.974874,
+        11.03,
+        12.646447
+      ],
+      "rotation": {
+        "angle": -45,
+        "axis": "y",
+        "origin": [
+          3.853553,
+          11.0,
+          12.146447
+        ],
+        "rescale": false
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            12,
+            6,
+            13
+          ],
+          "texture": "#rune_join"
+        }
+      }
+    },
+    {
+      "name": "rune_ring_mid_s",
+      "from": [
+        6,
+        11.0,
+        10.600000000000001
+      ],
+      "to": [
+        10,
+        11.06,
         11.4
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.6,
-            9.9429,
-            5.4
-          ]
-        },
         "up": {
-          "texture": "#rune_join",
           "uv": [
-            6.0571,
-            10.6,
-            9.9429,
-            11.4
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            10.6,
-            4.95,
-            11.4,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            4.6,
-            4.95,
-            5.4,
-            5
-          ]
+            6,
+            11,
+            10,
+            12
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_mid_s",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_mid_n",
       "from": [
-        6.057142857142857,
-        11,
+        6,
+        11.0,
         4.6
       ],
       "to": [
-        9.942857142857143,
-        11.05,
+        10,
+        11.06,
         5.3999999999999995
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            10.6,
-            9.9429,
-            11.4
-          ]
-        },
         "up": {
-          "texture": "#rune_join",
           "uv": [
-            6.0571,
-            4.6,
-            9.9429,
-            5.4
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            4.6,
-            4.95,
-            5.4,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            10.6,
-            4.95,
-            11.4,
-            5
-          ]
+            6,
+            5,
+            10,
+            6
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_mid_n",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_mid_e",
       "from": [
-        10.6,
-        11,
-        6.057142857142857
+        10.600000000000001,
+        11.0,
+        6
       ],
       "to": [
         11.4,
-        11.05,
-        9.942857142857143
+        11.06,
+        10
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            10.6,
-            6.0571,
-            11.4,
-            9.9429
-          ]
-        },
         "up": {
-          "texture": "#rune_join",
           "uv": [
-            10.6,
-            6.0571,
-            11.4,
-            9.9429
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            4.6,
-            4.95,
-            5.4,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            10.6,
-            4.95,
-            11.4,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
+            11,
+            6,
+            12,
+            10
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_mid_e",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_mid_w",
       "from": [
         4.6,
-        11,
-        6.057142857142857
+        11.0,
+        6
       ],
       "to": [
         5.3999999999999995,
-        11.05,
-        9.942857142857143
+        11.06,
+        10
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            4.6,
-            6.0571,
-            5.4,
-            9.9429
-          ]
-        },
         "up": {
-          "texture": "#rune_join",
           "uv": [
-            4.6,
-            6.0571,
-            5.4,
-            9.9429
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            10.6,
-            4.95,
-            11.4,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            4.6,
-            4.95,
-            5.4,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.0571,
-            4.95,
-            9.9429,
-            5
-          ]
+            5,
+            6,
+            6,
+            10
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_mid_w",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_mid_diag",
       "from": [
-        9.358230263510697,
+        9.427208,
         10.99,
-        9.988585858953952
+        10.017157
       ],
       "to": [
-        11.418941454397208,
-        11.04,
-        10.788585858953953
+        11.407107,
+        11.03,
+        10.817157
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            9.3582,
-            5.2114,
-            11.4189,
-            6.0114
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            9.3582,
-            9.9886,
-            11.4189,
-            10.7886
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            4.5811,
-            4.94,
-            6.6418,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            9.3582,
-            4.94,
-            11.4189,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            9.9886,
-            4.94,
-            10.7886,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            5.2114,
-            4.94,
-            6.0114,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_mid_diag",
       "rotation": {
-        "axis": "y",
         "angle": 45,
+        "axis": "y",
         "origin": [
-          10.388585858953952,
-          11,
-          10.388585858953952
+          10.417157,
+          11.0,
+          10.417157
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            9,
+            10,
+            11,
+            11
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_mid_diag",
       "from": [
-        4.581058545602793,
+        4.592893,
         10.99,
-        5.211414141046047
+        5.182843
       ],
       "to": [
-        6.6417697364893025,
-        11.04,
-        6.011414141046048
+        6.572792,
+        11.03,
+        5.982843
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            4.5811,
-            9.9886,
-            6.6418,
-            10.7886
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            4.5811,
-            5.2114,
-            6.6418,
-            6.0114
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            9.3582,
-            4.94,
-            11.4189,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            4.5811,
-            4.94,
-            6.6418,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            5.2114,
-            4.94,
-            6.0114,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            9.9886,
-            4.94,
-            10.7886,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_mid_diag",
       "rotation": {
-        "axis": "y",
         "angle": 45,
+        "axis": "y",
         "origin": [
-          5.611414141046048,
-          11,
-          5.611414141046048
+          5.582843,
+          11.0,
+          5.582843
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            5,
+            7,
+            6
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_mid_diag",
       "from": [
-        9.358230263510697,
+        9.427208,
         10.99,
-        5.211414141046047
+        5.182843
       ],
       "to": [
-        11.418941454397208,
-        11.04,
-        6.011414141046048
+        11.407107,
+        11.03,
+        5.982843
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            9.3582,
-            9.9886,
-            11.4189,
-            10.7886
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            9.3582,
-            5.2114,
-            11.4189,
-            6.0114
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            4.5811,
-            4.94,
-            6.6418,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            9.3582,
-            4.94,
-            11.4189,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            5.2114,
-            4.94,
-            6.0114,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            9.9886,
-            4.94,
-            10.7886,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_mid_diag",
       "rotation": {
-        "axis": "y",
         "angle": -45,
+        "axis": "y",
         "origin": [
-          10.388585858953952,
-          11,
-          5.611414141046048
+          10.417157,
+          11.0,
+          5.582843
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            9,
+            5,
+            11,
+            6
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_mid_diag",
       "from": [
-        4.581058545602793,
+        4.592893,
         10.99,
-        9.988585858953952
+        10.017157
       ],
       "to": [
-        6.6417697364893025,
-        11.04,
-        10.788585858953953
+        6.572792,
+        11.03,
+        10.817157
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            4.5811,
-            5.2114,
-            6.6418,
-            6.0114
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            4.5811,
-            9.9886,
-            6.6418,
-            10.7886
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            9.3582,
-            4.94,
-            11.4189,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            4.5811,
-            4.94,
-            6.6418,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            9.9886,
-            4.94,
-            10.7886,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            5.2114,
-            4.94,
-            6.0114,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_mid_diag",
       "rotation": {
-        "axis": "y",
         "angle": -45,
+        "axis": "y",
         "origin": [
-          5.611414141046048,
-          11,
-          10.388585858953952
+          5.582843,
+          11.0,
+          10.417157
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            10,
+            7,
+            11
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_gem_s",
       "from": [
-        6.9714285714285715,
-        11,
+        7,
+        11.0,
         9.3
       ],
       "to": [
-        9.028571428571428,
-        11.05,
+        9,
+        11.06,
         9.8
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            6.2,
-            9.0286,
-            6.7
-          ]
-        },
         "up": {
-          "texture": "#rune_join_2",
           "uv": [
-            6.9714,
-            9.3,
-            9.0286,
-            9.8
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            9.3,
-            4.95,
-            9.8,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.2,
-            4.95,
-            6.7,
-            5
-          ]
+            7,
+            9,
+            9,
+            10
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_gem_s",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_gem_n",
       "from": [
-        6.9714285714285715,
-        11,
+        7,
+        11.0,
         6.2
       ],
       "to": [
-        9.028571428571428,
-        11.05,
+        9,
+        11.06,
         6.7
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            9.3,
-            9.0286,
-            9.8
-          ]
-        },
         "up": {
-          "texture": "#rune_join_2",
           "uv": [
-            6.9714,
-            6.2,
-            9.0286,
-            6.7
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.2,
-            4.95,
-            6.7,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            9.3,
-            4.95,
-            9.8,
-            5
-          ]
+            7,
+            6,
+            9,
+            7
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_gem_n",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_gem_e",
       "from": [
         9.3,
-        11,
-        6.9714285714285715
+        11.0,
+        7
       ],
       "to": [
         9.8,
-        11.05,
-        9.028571428571428
+        11.06,
+        9
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            9.3,
-            6.9714,
-            9.8,
-            9.0286
-          ]
-        },
         "up": {
-          "texture": "#rune_join_2",
           "uv": [
-            9.3,
-            6.9714,
-            9.8,
-            9.0286
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.2,
-            4.95,
-            6.7,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            9.3,
-            4.95,
-            9.8,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
+            9,
+            7,
+            10,
+            9
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_gem_e",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_gem_w",
       "from": [
         6.2,
-        11,
-        6.9714285714285715
+        11.0,
+        7
       ],
       "to": [
         6.7,
-        11.05,
-        9.028571428571428
+        11.06,
+        9
       ],
       "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.2,
-            6.9714,
-            6.7,
-            9.0286
-          ]
-        },
         "up": {
-          "texture": "#rune",
           "uv": [
-            6.2,
-            6.9714,
-            6.7,
-            9.0286
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            9.3,
-            4.95,
-            9.8,
-            5
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.2,
-            4.95,
-            6.7,
-            5
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.9714,
-            4.95,
-            9.0286,
-            5
-          ]
+            6,
+            7,
+            7,
+            9
+          ],
+          "texture": "#rune"
         }
-      },
-      "name": "rune_ring_gem_w",
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
       }
     },
     {
+      "name": "rune_ring_gem_diag",
       "from": [
-        8.692026644930884,
+        8.657538,
         10.99,
-        8.987509018989078
+        8.973223
       ],
       "to": [
-        9.782991393047272,
-        11.04,
-        9.487509018989078
+        9.788909,
+        11.03,
+        9.473223
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            8.692,
-            6.5125,
-            9.783,
-            7.0125
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            8.692,
-            8.9875,
-            9.783,
-            9.4875
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.217,
-            4.94,
-            7.308,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            8.692,
-            4.94,
-            9.783,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            8.9875,
-            4.94,
-            9.4875,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.5125,
-            4.94,
-            7.0125,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_gem_diag",
       "rotation": {
-        "axis": "y",
         "angle": 45,
+        "axis": "y",
         "origin": [
-          9.237509018989078,
-          11,
-          9.237509018989078
+          9.223223,
+          11.0,
+          9.223223
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            8,
+            9,
+            10,
+            10
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_gem_diag",
       "from": [
-        6.217008606952729,
+        6.211091,
         10.99,
-        6.512490981010923
+        6.526777
       ],
       "to": [
-        7.307973355069117,
-        11.04,
-        7.012490981010923
+        7.342462,
+        11.03,
+        7.026777
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.217,
-            8.9875,
-            7.308,
-            9.4875
-          ]
-        },
-        "up": {
-          "texture": "#rune_join",
-          "uv": [
-            6.217,
-            6.5125,
-            7.308,
-            7.0125
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            8.692,
-            4.94,
-            9.783,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.217,
-            4.94,
-            7.308,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.5125,
-            4.94,
-            7.0125,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            8.9875,
-            4.94,
-            9.4875,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_gem_diag",
       "rotation": {
-        "axis": "y",
         "angle": 45,
+        "axis": "y",
         "origin": [
-          6.762490981010923,
-          11,
-          6.762490981010923
+          6.776777,
+          11.0,
+          6.776777
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            6,
+            8,
+            7
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_gem_diag",
       "from": [
-        8.692026644930884,
+        8.657538,
         10.99,
-        6.512490981010923
+        6.526777
       ],
       "to": [
-        9.782991393047272,
-        11.04,
-        7.012490981010923
+        9.788909,
+        11.03,
+        7.026777
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            8.692,
-            8.9875,
-            9.783,
-            9.4875
-          ]
-        },
-        "up": {
-          "texture": "#rune_join_2",
-          "uv": [
-            8.692,
-            6.5125,
-            9.783,
-            7.0125
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            6.217,
-            4.94,
-            7.308,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            8.692,
-            4.94,
-            9.783,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            6.5125,
-            4.94,
-            7.0125,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            8.9875,
-            4.94,
-            9.4875,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_gem_diag",
       "rotation": {
-        "axis": "y",
         "angle": -45,
+        "axis": "y",
         "origin": [
-          9.237509018989078,
-          11,
-          6.762490981010923
+          9.223223,
+          11.0,
+          6.776777
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            8,
+            6,
+            10,
+            7
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {
+      "name": "rune_ring_gem_diag",
       "from": [
-        6.217008606952729,
+        6.211091,
         10.99,
-        8.987509018989078
+        8.973223
       ],
       "to": [
-        7.307973355069117,
-        11.04,
-        9.487509018989078
+        7.342462,
+        11.03,
+        9.473223
       ],
-      "faces": {
-        "down": {
-          "texture": "#rune",
-          "uv": [
-            6.217,
-            6.5125,
-            7.308,
-            7.0125
-          ]
-        },
-        "up": {
-          "texture": "#rune_join_2",
-          "uv": [
-            6.217,
-            8.9875,
-            7.308,
-            9.4875
-          ]
-        },
-        "north": {
-          "texture": "#rune",
-          "uv": [
-            8.692,
-            4.94,
-            9.783,
-            4.99
-          ]
-        },
-        "south": {
-          "texture": "#rune",
-          "uv": [
-            6.217,
-            4.94,
-            7.308,
-            4.99
-          ]
-        },
-        "west": {
-          "texture": "#rune",
-          "uv": [
-            8.9875,
-            4.94,
-            9.4875,
-            4.99
-          ]
-        },
-        "east": {
-          "texture": "#rune",
-          "uv": [
-            6.5125,
-            4.94,
-            7.0125,
-            4.99
-          ]
-        }
-      },
-      "name": "rune_ring_gem_diag",
       "rotation": {
-        "axis": "y",
         "angle": -45,
+        "axis": "y",
         "origin": [
-          6.762490981010923,
-          11,
-          9.237509018989078
+          6.776777,
+          11.0,
+          9.223223
         ],
         "rescale": false
       },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            9,
+            8,
+            10
+          ],
+          "texture": "#rune_join"
+        }
       }
     },
     {

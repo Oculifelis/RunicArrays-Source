@@ -28,19 +28,6 @@ public class SpellPylonBER implements BlockEntityRenderer<SpellPylonBlockEntity>
         float time = be.getLevel().getGameTime() + partialTick;
         AbstractSpell spell = be.getActiveSpell();
 
-        // Diegetic target-mode indicator pips orbiting the pylon collar
-        float[] modeRgb = switch (be.getTargetMode()) {
-            case HOSTILE -> new float[]{1.0f, 0.25f, 0.25f};
-            case BOSS -> new float[]{1.0f, 0.80f, 0.20f};
-            case ALLY -> new float[]{0.30f, 0.95f, 0.48f};
-            case CHAIN_ONLY -> new float[]{0.76f, 0.44f, 1.0f};
-        };
-        for (int i = 0; i < 4; i++) {
-            double ang = time * 0.05 + (Math.PI * 0.5 * i);
-            RunicVfx.drawCrystal(pose, buf, 0.5 + Math.cos(ang) * 0.36, 0.92, 0.5 + Math.sin(ang) * 0.36,
-                    0.032f, 0.045f, modeRgb[0], modeRgb[1], modeRgb[2], 0.85f);
-        }
-
         boolean active = spell != null && spell != SpellRegistry.none();
         RADataReload.SchoolStyle style = active ? RADataReload.clientStyle(RADataReload.schoolOf(spell)) : null;
         // One bob for idle and loaded: 0.09 blocks peak to peak over 60 ticks (3 s)

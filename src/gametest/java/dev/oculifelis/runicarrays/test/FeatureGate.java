@@ -65,9 +65,28 @@ final class FeatureGate {
         };
     }
 
+    /**
+     * True when the group is on and can work: relays need wells for mana, and Pocket Arrays need pylons or circles
+     * to learn spells from. Recipes, recipe unlocks and guide pages follow this; registration follows on() alone.
+     */
+    static boolean usable(RAFeatures f) {
+        if (!f.on()) return false;
+        return switch (f) {
+            case CHAIN_RELAYS -> RAFeatures.ARCANE_WELLS.on();
+            case POCKET_ARRAYS -> RAFeatures.SPELL_PYLONS.on() || RAFeatures.SPELL_CIRCLES.on();
+            default -> true;
+        };
+    }
+
     static boolean on(String name) {
         RAFeatures f = groupOf(name);
         return f == null || f.on();
+    }
+
+    /** The item's group is usable (see {@link #usable(RAFeatures)}), or it has no group. */
+    static boolean usable(String name) {
+        RAFeatures f = groupOf(name);
+        return f == null || usable(f);
     }
 
     /** The guide as the client builds it when the groups matching {@code off} are switched off. */
@@ -88,7 +107,7 @@ final class FeatureGate {
 
     /** The guide for this run's switches. */
     static Guides.Library guideNow() throws Exception {
-        return guide(f -> !f.on());
+        return guide(f -> !usable(f));
     }
 
     static String resource(String path) throws Exception {
