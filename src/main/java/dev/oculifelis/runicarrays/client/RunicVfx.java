@@ -22,13 +22,28 @@ public final class RunicVfx {
      */
     public static void drawMagicCircle(PoseStack pose, MultiBufferSource buf, RADataReload.SchoolStyle style,
                                        float radius, float time, float bloomFactor, float opacity) {
+        drawMagicCircle(pose, buf, style, radius, (double) time, bloomFactor, opacity);
+    }
+
+    public static void drawMagicCircle(PoseStack pose, MultiBufferSource buf, RADataReload.SchoolStyle style,
+                                       float radius, double time, float bloomFactor, float opacity) {
+        drawLayers(pose, buf, style, radius, time, bloomFactor, opacity, CircleGeometry.haloOffset(bloomFactor));
+    }
+
+    public static void drawMarkerCircle(PoseStack pose, MultiBufferSource buf, RADataReload.SchoolStyle style,
+                                        float radius, double time, float opacity) {
+        drawLayers(pose, buf, style, radius, time, 0.18f, opacity, CircleGeometry.MARKER_HALO_OFFSET);
+    }
+
+    private static void drawLayers(PoseStack pose, MultiBufferSource buf, RADataReload.SchoolStyle style,
+                                   float radius, double time, float bloomFactor, float opacity, double haloOffset) {
         int a1 = Math.min(255, Math.max(0, (int) (opacity * 255)));
 
         // Outer school ring, colours come from the texture times ring_color
         int rc = style.ringColor();
         VertexConsumer ring = buf.getBuffer(RenderType.entityTranslucentEmissive(style.texture()));
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(time * 2.2f * style.spinSpeed()));
+        pose.mulPose(Axis.YP.rotationDegrees(CircleGeometry.angle(time, 2.2 * style.spinSpeed())));
         float outerR = radius * (1.0f + bloomFactor * 0.38f);
         emitFlatQuad(pose.last(), ring, outerR, (rc >> 16) & 0xFF, (rc >> 8) & 0xFF, rc & 0xFF, a1);
         pose.popPose();
@@ -37,8 +52,8 @@ public final class RunicVfx {
         int rgb = style.coreColor();
         VertexConsumer core = buf.getBuffer(RenderType.entityTranslucentEmissive(style.coreTexture()));
         pose.pushPose();
-        pose.translate(0, 0.02, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(-time * 3.8f * style.spinSpeed()));
+        pose.translate(0, CircleGeometry.CORE_OFFSET, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(CircleGeometry.angle(time, -3.8 * style.spinSpeed())));
         float innerR = radius * (0.62f + bloomFactor * 0.28f);
         emitFlatQuad(pose.last(), core, innerR, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, Math.min(255, (int) (opacity * 245)));
         pose.popPose();
@@ -47,8 +62,8 @@ public final class RunicVfx {
         if (bloomFactor > 0.02f) {
             int rgb2 = style.secondaryColor();
             pose.pushPose();
-            pose.translate(0, (1.0f - bloomFactor) * 0.75f, 0);
-            pose.mulPose(Axis.YP.rotationDegrees(time * 6.0f));
+            pose.translate(0, haloOffset, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(CircleGeometry.angle(time, 6.0)));
             float haloR = radius * (0.85f + (1.0f - bloomFactor) * 0.9f);
             emitFlatQuad(pose.last(), core, haloR, (rgb2 >> 16) & 0xFF, (rgb2 >> 8) & 0xFF, rgb2 & 0xFF, Math.min(255, (int) (bloomFactor * 230)));
             pose.popPose();

@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.oculifelis.runicarrays.block.SpellCircleNodeBlock;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
 import dev.oculifelis.runicarrays.client.RAPartModels;
+import dev.oculifelis.runicarrays.client.CircleGeometry;
 import dev.oculifelis.runicarrays.client.RunicVfx;
 import net.minecraft.client.renderer.Sheets;
 import dev.oculifelis.runicarrays.config.RAConfig;
@@ -23,7 +24,7 @@ public class SpellCircleNodeBER implements BlockEntityRenderer<SpellCircleNodeBl
     @Override
     public void render(SpellCircleNodeBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buf, int packedLight, int packedOverlay) {
         if (be.getLevel() == null) return;
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = be.getLevel().getGameTime() + (double) partialTick;
         Direction facing = be.getBlockState().getValue(SpellCircleNodeBlock.FACING);
         boolean floating = be.getBlockState().getValue(SpellCircleNodeBlock.FLOATING);
 
@@ -52,7 +53,7 @@ public class SpellCircleNodeBER implements BlockEntityRenderer<SpellCircleNodeBl
             RADataReload.SchoolStyle style = RADataReload.clientStyle(RADataReload.schoolOf(spell));
             float bloom = be.getClientBloomFactor(partialTick);
             float opacity = RAConfig.CIRCLE_BLOOM_OPACITY.get().floatValue();
-            pose.translate(0, 0.27 + bob, 0);   // just above the table top (y 12)
+            pose.translate(0, CircleGeometry.NODE_OFFSET + bob, 0);
             RunicVfx.drawMagicCircle(pose, buf, style, 0.55f * style.ringScale(), time, bloom, opacity);
         }
         pose.popPose();
