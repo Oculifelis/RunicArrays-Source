@@ -34,4 +34,4 @@ Datapacks can change:
 - `runicarrays/vfx_palette`: the colours and sizes of mana tethers, chain tethers, travelling beads, the well ring and well particles.
 - Entity tags `runicarrays:pylon_ignored`, `runicarrays:pylon_priority` and `runicarrays:prism_interceptable`.
 
-The server config sets the mana and cooldown multipliers, chain length, mirror bounce limit, well size and link range, friendly fire, free hand-cast bounces, the Pocket Array cooldown, owner mana for pylons and circles with its range, mirror beams, and whether only owners and their teammates can change pylons, circles, mirrors and relays (open to everyone by default).
+The server config sets the mana and cooldown multipliers, chain length, mirror bounce limit, well size and link range, friendly fire, free hand-cast bounces, the Pocket Array cooldown, owner mana for pylons and circles with its range, mirror beams, and whether only owners and their teammates can change pylons, circles, mirrors and relays or link their wells (open to everyone by default).

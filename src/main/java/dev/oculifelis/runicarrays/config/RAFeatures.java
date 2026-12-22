@@ -19,9 +19,9 @@ public enum RAFeatures {
     JADE("jade", RAConfig.JADE_COMPAT);
 
     private final String key;
-    private final ModConfigSpec.BooleanValue value;
+    private final ModConfigSpec.ConfigValue<Boolean> value;
 
-    RAFeatures(String key, ModConfigSpec.BooleanValue value) {
+    RAFeatures(String key, ModConfigSpec.ConfigValue<Boolean> value) {
         this.key = key;
         this.value = value;
     }

@@ -11,7 +11,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Who may change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens, links).
+ * Who may change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens, links),
+ * and who may link an Arcane Well (that spends its mana).
  * With ownerOnlyDevices off (the default) anyone may. With it on, only the owner, the owner's teammates and
  * operators may; a device with no owner (placed before owners were saved) stays open.
  */

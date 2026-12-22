@@ -203,4 +203,24 @@ public class AuditFixTests {
         h.assertTrue(well.getStoredMana() == 100f, "An empty pulse must not cost mana; well " + well.getStoredMana());
         h.succeed();
     }
+
+    /** With PvP off on the server an array hurts no player but still hurts mobs. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void pvpOffSparesPlayers(GameTestHelper h) {
+        ServerLevel sl = h.getLevel();
+        ServerPlayer other = new FakePlayer(sl, new GameProfile(UUID.randomUUID(), "RaPvp"));
+        var zombie = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        UUID owner = UUID.randomUUID();
+        boolean was = sl.getServer().isPvpAllowed();
+        try {
+            sl.getServer().setPvpAllowed(false);
+            h.assertTrue(ArrayCasterEntity.pvpForbids(sl, owner, other), "With PvP off a player must be safe");
+            h.assertTrue(!ArrayCasterEntity.pvpForbids(sl, owner, zombie), "Mobs are never safe");
+            sl.getServer().setPvpAllowed(true);
+            h.assertTrue(!ArrayCasterEntity.pvpForbids(sl, owner, other), "With PvP on a player can be hit");
+        } finally {
+            sl.getServer().setPvpAllowed(was);
+        }
+        h.succeed();
+    }
 }

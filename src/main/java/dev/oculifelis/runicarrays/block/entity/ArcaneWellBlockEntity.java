@@ -46,6 +46,8 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     /** Server: the player channelling right now, for the cyan ribbon. Client: the same, with its end time. */
     private int channelEntityId = -1;
     private long channelUntil = 0;
+    private double clientSpinTime = -1;
+    private double clientSpinAngle = 0;
 
     public ArcaneWellBlockEntity(BlockPos pos, BlockState state) {
         super(RABlockEntities.ARCANE_WELL.get(), pos, state);
@@ -196,6 +198,14 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     /** Client: the entity id the ribbon runs to while one is showing, else -1. */
     public int getClientChannelEntity() {
         return level != null && channelEntityId >= 0 && level.getGameTime() < channelUntil ? channelEntityId : -1;
+    }
+
+    /** Client: the crystal's angle in degrees, carried on frame by frame so a change of speed never makes it jump. */
+    public float clientSpin(double time, float degreesPerTick) {
+        double passed = time - clientSpinTime;
+        if (clientSpinTime >= 0 && passed > 0 && passed < 40) clientSpinAngle = (clientSpinAngle + passed * degreesPerTick) % 360.0;
+        clientSpinTime = time;
+        return (float) clientSpinAngle;
     }
 
     public float getClientChannelFade(float partialTick) {

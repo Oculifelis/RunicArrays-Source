@@ -1,8 +1,12 @@
 package dev.oculifelis.runicarrays.config;
 
+import java.util.function.Predicate;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class RAConfig {
+    /** NeoForge's own on/off entries also accept "true" in quotes, then crash when one is read. Here it counts as a wrong value. */
+    public static final Predicate<Object> ON_OFF = value -> value instanceof Boolean;
+
     public static final ModConfigSpec SERVER_SPEC;
     public static final ModConfigSpec CLIENT_SPEC;
 
@@ -13,30 +17,30 @@ public final class RAConfig {
     public static final ModConfigSpec.IntValue MAX_MIRROR_BOUNCES;
     public static final ModConfigSpec.IntValue WELL_MAX_MANA;
     public static final ModConfigSpec.IntValue WELL_LINK_RANGE;
-    public static final ModConfigSpec.BooleanValue ALLOW_FRIENDLY_FIRE;
-    public static final ModConfigSpec.BooleanValue FREE_UNLINKED_HAND_BOUNCE;
+    public static final ModConfigSpec.ConfigValue<Boolean> ALLOW_FRIENDLY_FIRE;
+    public static final ModConfigSpec.ConfigValue<Boolean> FREE_UNLINKED_HAND_BOUNCE;
     public static final ModConfigSpec.IntValue POCKET_ARRAY_COOLDOWN_TICKS;
-    public static final ModConfigSpec.BooleanValue OWNER_MANA_FALLBACK;
+    public static final ModConfigSpec.ConfigValue<Boolean> OWNER_MANA_FALLBACK;
     public static final ModConfigSpec.IntValue OWNER_MANA_RANGE;
-    public static final ModConfigSpec.BooleanValue MIRROR_BEAMS;
-    public static final ModConfigSpec.BooleanValue OWNER_ONLY_DEVICES;
+    public static final ModConfigSpec.ConfigValue<Boolean> MIRROR_BEAMS;
+    public static final ModConfigSpec.ConfigValue<Boolean> OWNER_ONLY_DEVICES;
 
     public static final ModConfigSpec.DoubleValue CIRCLE_BLOOM_OPACITY;
-    public static final ModConfigSpec.BooleanValue RENDER_IDLE_TETHERS;
-    public static final ModConfigSpec.BooleanValue GLOWING_CRYSTALS;
+    public static final ModConfigSpec.ConfigValue<Boolean> RENDER_IDLE_TETHERS;
+    public static final ModConfigSpec.ConfigValue<Boolean> GLOWING_CRYSTALS;
     public static final ModConfigSpec.DoubleValue PARTICLE_DENSITY;
 
     /** Feature switches, read once at game start (file runicarrays-common.toml). */
     public static final ModConfigSpec FEATURES_SPEC;
     public static final String FEATURES_FILE = "runicarrays-common.toml";
-    public static final ModConfigSpec.BooleanValue SPELL_PYLONS;
-    public static final ModConfigSpec.BooleanValue SPELL_CIRCLES;
-    public static final ModConfigSpec.BooleanValue WARD_MIRRORS;
-    public static final ModConfigSpec.BooleanValue ARCANE_WELLS;
-    public static final ModConfigSpec.BooleanValue CHAIN_RELAYS;
-    public static final ModConfigSpec.BooleanValue POCKET_ARRAYS;
-    public static final ModConfigSpec.BooleanValue MATERIAL_PACKS;
-    public static final ModConfigSpec.BooleanValue JADE_COMPAT;
+    public static final ModConfigSpec.ConfigValue<Boolean> SPELL_PYLONS;
+    public static final ModConfigSpec.ConfigValue<Boolean> SPELL_CIRCLES;
+    public static final ModConfigSpec.ConfigValue<Boolean> WARD_MIRRORS;
+    public static final ModConfigSpec.ConfigValue<Boolean> ARCANE_WELLS;
+    public static final ModConfigSpec.ConfigValue<Boolean> CHAIN_RELAYS;
+    public static final ModConfigSpec.ConfigValue<Boolean> POCKET_ARRAYS;
+    public static final ModConfigSpec.ConfigValue<Boolean> MATERIAL_PACKS;
+    public static final ModConfigSpec.ConfigValue<Boolean> JADE_COMPAT;
 
     static {
         ModConfigSpec.Builder features = new ModConfigSpec.Builder();
@@ -48,25 +52,25 @@ public final class RAConfig {
                 "so datapacks control those and they have no switch here.")
                 .push("features");
         SPELL_PYLONS = features.comment("Runic Spell Pylons, the standing blocks that cast their scroll at targets in range.")
-                .define("spellPylons", true);
+                .define("spellPylons", true, ON_OFF);
         SPELL_CIRCLES = features.comment("Spell Circle Nodes, the floor sigils that cast their scroll where they aim.")
-                .define("spellCircles", true);
+                .define("spellCircles", true, ON_OFF);
         WARD_MIRRORS = features.comment("Ward Mirrors, the Redirect, Split and Overcharge lenses, projectile bouncing and mirror beams.")
-                .define("wardMirrors", true);
+                .define("wardMirrors", true, ON_OFF);
         ARCANE_WELLS = features.comment("Arcane Wells, the mana store linked casters draw from. With wells off, casters use their owner's mana",
                         "when ownerManaFallback in the server config is on.")
-                .define("arcaneWells", true);
+                .define("arcaneWells", true, ON_OFF);
         CHAIN_RELAYS = features.comment("Chain Relays, which pass a cast on to the next linked caster.")
-                .define("chainRelays", true);
+                .define("chainRelays", true, ON_OFF);
         POCKET_ARRAYS = features.comment("The Pocket Folding Array, which saves spells from a built chain and sets them down anywhere.")
-                .define("pocketArrays", true);
+                .define("pocketArrays", true, ON_OFF);
         MATERIAL_PACKS = features.comment("The bundled material resource packs (Wizard's Tower, Arcane Anvil, Gilded Basalt, Inscriber's Workshop,",
                         "Ember Forge, Druid's Grove and Stormspire) in the resource pack list. Client side.")
-                .define("materialPacks", true);
+                .define("materialPacks", true, ON_OFF);
         features.pop();
         features.comment("Support for other mods. Each one only loads when that mod is installed.").push("compat");
         JADE_COMPAT = features.comment("Jade: the Arcane Well mana bar in the Jade tooltip.")
-                .define("jade", true);
+                .define("jade", true, ON_OFF);
         features.pop();
         FEATURES_SPEC = features.build();
 
@@ -87,19 +91,19 @@ public final class RAConfig {
         WELL_LINK_RANGE = server.comment("Farthest distance, in blocks, between an Arcane Well and a caster linked to it.")
                 .defineInRange("wellLinkRange", 16, 4, 48);
         ALLOW_FRIENDLY_FIRE = server.comment("Array spells can hit their owner, the owner's team and tamed pets.")
-                .define("allowFriendlyFire", false);
+                .define("allowFriendlyFire", false, ON_OFF);
         FREE_UNLINKED_HAND_BOUNCE = server.comment("A Ward Mirror with the Redirect lens and no linked well bounces spells cast by hand for free.")
-                .define("freeUnlinkedHandBounce", true);
+                .define("freeUnlinkedHandBounce", true, ON_OFF);
         POCKET_ARRAY_COOLDOWN_TICKS = server.comment("Ticks before a Pocket Folding Array can be set down again (20 ticks = 1 second).")
                 .defineInRange("pocketArrayCooldownTicks", 900, 40, 12000);
         OWNER_MANA_FALLBACK = server.comment("Pylons and spell circles draw on their owner's mana when the linked well runs dry or is missing.")
-                .define("ownerManaFallback", true);
+                .define("ownerManaFallback", true, ON_OFF);
         OWNER_MANA_RANGE = server.comment("How close the owner must be, in blocks, for a pylon or circle to draw on their mana.")
                 .defineInRange("ownerManaRange", 24, 1, 256);
         MIRROR_BEAMS = server.comment("Ward Mirrors turn instant ray spells listed in runicarrays/mirror_beams.")
-                .define("mirrorBeams", true);
-        OWNER_ONLY_DEVICES = server.comment("Only the owner, the owner's teammates and operators can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links). Off lets anyone change them.")
-                .define("ownerOnlyDevices", false);
+                .define("mirrorBeams", true, ON_OFF);
+        OWNER_ONLY_DEVICES = server.comment("Only the owner, the owner's teammates and operators can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. Off lets anyone do so.")
+                .define("ownerOnlyDevices", false, ON_OFF);
         server.pop();
         SERVER_SPEC = server.build();
 
@@ -108,9 +112,9 @@ public final class RAConfig {
         CIRCLE_BLOOM_OPACITY = client.comment("How strong the glowing sigils of pylons, spell circles and pocket arrays are.")
                 .defineInRange("circleBloomOpacity", 0.85, 0.1, 1.0);
         RENDER_IDLE_TETHERS = client.comment("Show the mana tethers between linked blocks while nothing is casting.")
-                .define("renderIdleTethers", true);
+                .define("renderIdleTethers", true, ON_OFF);
         GLOWING_CRYSTALS = client.comment("Floating crystals, mirror rings, relay pips and pocket array markers light themselves. Off: they take the light around the block.")
-                .define("glowingCrystals", true);
+                .define("glowingCrystals", true, ON_OFF);
         PARTICLE_DENSITY = client.comment("Multiplies how many beads travel along mana and chain tethers. 0 hides them.",
                         "Particles from spells and from filling a well follow the game's own Particles setting.")
                 .defineInRange("particleDensity", 1.0, 0.0, 2.0);

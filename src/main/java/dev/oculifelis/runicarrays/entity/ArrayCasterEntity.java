@@ -163,6 +163,11 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         return isFriendOf(level, owner, target);
     }
 
+    /** A server with PvP off: a player's array hurts no other player, the same as the player's own weapons. */
+    public static boolean pvpForbids(ServerLevel level, UUID owner, Entity target) {
+        return target instanceof Player && !owner.equals(target.getUUID()) && !level.getServer().isPvpAllowed();
+    }
+
     /**
      * The owner's teammates, whatever allowFriendlyFire says. Works while the owner is in another dimension or
      * offline: the scoreboard team is looked up by the owner's name.
@@ -200,7 +205,7 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         if (!(event.getEntity().level() instanceof ServerLevel sl)) return;
         UUID owner = arrayOwner(event.getSource());
         if (owner == null) return;
-        if (sparesFor(sl, owner, event.getEntity())) {
+        if (sparesFor(sl, owner, event.getEntity()) || pvpForbids(sl, owner, event.getEntity())) {
             event.setCanceled(true);
             return;
         }

@@ -89,7 +89,7 @@ public final class RunicVfx {
      * Lightning blending is additive, so the sleeve brightens what is behind it instead of hiding it.
      */
     public static void drawTether(PoseStack pose, MultiBufferSource buf, Vec3 start, Vec3 end, double sag,
-                                  float r, float g, float b, float alpha, float width, int beadRgb, float beadSize, float time) {
+                                  float r, float g, float b, float alpha, float width, int beadRgb, float beadSize, double time) {
         Vec3 mid = start.lerp(end, 0.5).add(0, sag, 0);
         int segs = 16;
         float shimmer = 0.85f + 0.15f * (float) Math.sin(time * 0.21);
@@ -105,7 +105,7 @@ public final class RunicVfx {
         float speed = (float) (0.06 / Math.max(1.0, length * 0.5));      // about the same blocks per tick on any length
         int beadCount = (int) Math.round(2 * RAConfig.PARTICLE_DENSITY.get());
         for (int k = 0; k < beadCount; k++) {
-            float t = (time * speed + (float) k / beadCount) % 1.0f;
+            float t = (float) ((time * speed + (double) k / beadCount) % 1.0);
             float fade = Math.min(1f, Math.min(t, 1f - t) * 8f);         // grow out of the source, shrink into the target
             Vec3 p = curve(start, mid, end, t);
             drawBead(pose, buf, p, beadSize * fade, r, g, b, beadRgb, alpha + 0.4f);

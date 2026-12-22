@@ -112,7 +112,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         AABB box = new AABB(worldPosition).inflate(range);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box, e -> {
             if (e.distanceToSqr(Vec3.atCenterOf(worldPosition)) > range * range) return false;
-            if (!e.isAlive() || e.isInvisible() || e instanceof ArrayCasterEntity) return false;
+            if (!e.isAlive() || e.isSpectator() || e.isInvisible() || e instanceof ArrayCasterEntity) return false;
             if (e.getType().is(RATags.PYLON_IGNORED)) return false;
             if (targetMode == TargetMode.ALLY) {
                 return e instanceof Player && isFriendly(level, e);
@@ -208,8 +208,10 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         // this block or using other items on it still works without a client/server mismatch.
         if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
         boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        if (acts && !DeviceAccess.mayChange(level, ownerUuid, player)) return true;
-        if (ownerUuid == null) ownerUuid = player.getUUID();
+        if (!acts) return false;
+        if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
+        // Only a click that changes the block claims one with no owner yet
+        if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
 
         // Imprint from Spellbook (does NOT consume book)
         if (held.getItem() instanceof SpellBook && ISpellContainer.isSpellContainer(held)) {

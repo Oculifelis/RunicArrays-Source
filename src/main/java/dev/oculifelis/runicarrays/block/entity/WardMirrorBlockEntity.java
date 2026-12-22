@@ -278,6 +278,12 @@ public class WardMirrorBlockEntity extends BlockEntity {
             Vec3 exitPos = Vec3.atCenterOf(worldPosition).add(dir.scale(0.85));
             any |= caster.castAt(sl, exitPos, dir, spell, spellLevel, null);
         }
+        if (!any) {
+            // Nothing was cast again: give the well back what the lens took (a free bounce took nothing)
+            ArcaneWellBlockEntity well = reachableWell(sl);
+            if (well != null) well.refundMana(activeMode.manaCost);
+            return false;
+        }
         sl.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 1.65f);
         PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
                 new RANetwork.CastBloomPulse(worldPosition, activeMode.color));

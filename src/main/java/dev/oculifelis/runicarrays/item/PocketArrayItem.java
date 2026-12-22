@@ -11,6 +11,7 @@ import dev.oculifelis.runicarrays.block.entity.SpellPylonBlockEntity;
 import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.registry.RABlocks;
 import dev.oculifelis.runicarrays.registry.RADataComponents;
+import dev.oculifelis.runicarrays.registry.RAItems;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -36,11 +37,15 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
 public class PocketArrayItem extends Item {
+    /** World time at which the player's next Pocket Array may be set down. */
+    private static final String TAG_READY_AT = "runicarrays_pocket_ready_at";
+
     public PocketArrayItem(Properties props) { super(props); }
 
     @Override
@@ -164,12 +169,44 @@ public class PocketArrayItem extends Item {
                 magicData.setMana(magicData.getMana() - charged);
                 PacketDistributor.sendToPlayer(sp, new SyncManaPacket(magicData));
             }
-            sp.getCooldowns().addCooldown(this, RAConfig.POCKET_ARRAY_COOLDOWN_TICKS.get());
+            startCooldown(sp);
             refundIfUndone(sp, placed, charged);
             level.playSound(null, base, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.4f);
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Starts the wait and keeps its end in the player's saved data: the game itself forgets item cooldowns on a relog. */
+    private void startCooldown(ServerPlayer sp) {
+        int ticks = RAConfig.POCKET_ARRAY_COOLDOWN_TICKS.get();
+        sp.getCooldowns().addCooldown(this, ticks);
+        saved(sp).putLong(TAG_READY_AT, worldTime(sp) + ticks);
+    }
+
+    /** Ticks of the saved wait still left, never more than the config's wait; 0 when it is over. */
+    public static int cooldownLeft(ServerPlayer sp) {
+        long left = saved(sp).getLong(TAG_READY_AT) - worldTime(sp);
+        return (int) Math.max(0, Math.min(left, RAConfig.POCKET_ARRAY_COOLDOWN_TICKS.get()));
+    }
+
+    /** Login, respawn and dimension change: puts the rest of the wait back, on the server and on the player's screen. */
+    public static void restoreCooldown(PlayerEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        int left = cooldownLeft(sp);
+        if (left > 0) sp.getCooldowns().addCooldown(RAItems.POCKET_ARRAY.get(), left);
+        else saved(sp).remove(TAG_READY_AT);
+    }
+
+    private static long worldTime(ServerPlayer sp) {
+        return sp.server.overworld().getGameTime();
+    }
+
+    /** The part of the player's saved data that also outlives death. */
+    private static CompoundTag saved(ServerPlayer sp) {
+        CompoundTag data = sp.getPersistentData();
+        if (!data.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+        return data.getCompound(Player.PERSISTED_NBT_TAG);
     }
 
     /**
@@ -186,6 +223,7 @@ public class PocketArrayItem extends Item {
                 if (sl.getBlockEntity(pos) instanceof PocketArrayMarkerBlockEntity) return;
             }
             sp.getCooldowns().removeCooldown(this);
+            saved(sp).remove(TAG_READY_AT);
             if (charged > 0f && !sp.isRemoved()) {
                 MagicData data = MagicData.getPlayerMagicData(sp);
                 data.setMana(data.getMana() + charged);

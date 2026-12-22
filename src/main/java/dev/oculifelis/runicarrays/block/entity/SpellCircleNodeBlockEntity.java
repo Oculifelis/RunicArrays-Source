@@ -192,8 +192,10 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         // this block or using other items on it still works without a client/server mismatch.
         if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
         boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        if (acts && !DeviceAccess.mayChange(level, ownerUuid, player)) return true;
-        if (ownerUuid == null) ownerUuid = player.getUUID();
+        if (!acts) return false;
+        if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
+        // Only a click that changes the block claims one with no owner yet
+        if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
 
         // Copy from a spellbook, like the pylon: the book stays in the hand, each click takes its next active spell
         if (held.getItem() instanceof SpellBook && ISpellContainer.isSpellContainer(held)) {

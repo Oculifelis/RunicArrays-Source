@@ -23,7 +23,7 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
     public void render(ArcaneWellBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buf, int packedLight, int packedOverlay) {
         if (be.getLevel() == null) return;
         float fill = be.getFillRatio();
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = be.getLevel().getGameTime() + (double) partialTick;
         // The core model sits at y13-22, above the rim (y12). Empty: drop it so its lower tip rests just over the
         // mana pool (y9.5) with only a faint bob; it rises as the well fills, up to y16 when full.
         double lift = (-3.5 + fill * 6.5) / 16.0 + Math.sin(time * 0.09) * (0.008 + 0.032 * fill);
@@ -32,7 +32,7 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
         // Levitating spinning mana crystal core that rises & speeds up with fill level
         pose.pushPose();
         pose.translate(0.5, lift, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(time * (1.2f + fill * 4.0f)));
+        pose.mulPose(Axis.YP.rotationDegrees(be.clientSpin(time, 1.2f + fill * 4.0f)));
         pose.translate(-0.5, 0, -0.5);
         // Self-lit at every fill level when glowingCrystals is on (else the block's own light); height and spin show the fill.
         RAPartModels.render(RAPartModels.WELL_CORE, pose, buf.getBuffer(Sheets.cutoutBlockSheet()),
@@ -54,7 +54,7 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
             int c = pal.manaTether();
             RunicVfx.drawTether(pose, buf, chest, new Vec3(0.5, topY, 0.5), 0.25,
                     RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c), RADataReload.VfxPalette.b(c),
-                    0.85f * be.getClientChannelFade(partialTick), pal.tetherWidth() * 1.6f, pal.beadCore(), pal.beadSize() * 1.2f, time * 2.0f);
+                    0.85f * be.getClientChannelFade(partialTick), pal.tetherWidth() * 1.6f, pal.beadCore(), pal.beadSize() * 1.2f, time * 2.0);
         }
 
         // Curved catenary mana tether ribbons with traveling energy beads to every linked node!

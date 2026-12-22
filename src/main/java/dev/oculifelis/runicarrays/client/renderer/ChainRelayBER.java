@@ -5,6 +5,7 @@ import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import com.mojang.math.Axis;
 import dev.oculifelis.runicarrays.client.RAPartModels;
+import dev.oculifelis.runicarrays.client.CircleGeometry;
 import dev.oculifelis.runicarrays.client.RunicVfx;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
@@ -24,7 +25,7 @@ public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity>
     public void render(ChainRelayBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buf, int packedLight, int packedOverlay) {
         if (be.getLevel() == null) return;
         BlockPos origin = be.getBlockPos();
-        float time = be.getLevel().getGameTime() + partialTick;
+        double time = be.getLevel().getGameTime() + (double) partialTick;
         double bob = Math.sin(time * 0.1) * 0.03;
         Vec3 start = new Vec3(0.5, 14 / 16.0 + bob, 0.5);
         var solid = buf.getBuffer(Sheets.cutoutBlockSheet());
@@ -32,7 +33,7 @@ public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity>
         // Floating relay crystal over the cradle
         pose.pushPose();
         pose.translate(0.5, bob, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(time * 2.0f));
+        pose.mulPose(Axis.YP.rotationDegrees(CircleGeometry.angle(time, 2.0)));
         pose.translate(-0.5, 0, -0.5);
         RAPartModels.render(RAPartModels.RELAY_CRYSTAL, pose, solid, 1f, 1f, 1f, 1f, RAConfig.crystalLight(packedLight), packedOverlay);
         pose.popPose();
@@ -41,7 +42,7 @@ public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity>
         int litCount = be.getDelayIndex() + 1;
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(-time * 0.06f * (180f / (float) Math.PI)));
+        pose.mulPose(Axis.YP.rotationDegrees(CircleGeometry.angle(time, Math.toDegrees(-0.06))));
         pose.translate(-0.5, 0, -0.5);
         RAPartModels.render(RAPartModels.RELAY_PIPS, pose, solid, 1f, 1f, 1f, 1f, RAConfig.crystalLight(packedLight), packedOverlay,
                 q -> pipIndex(q) < litCount);

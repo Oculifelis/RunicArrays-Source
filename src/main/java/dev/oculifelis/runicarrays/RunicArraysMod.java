@@ -24,6 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
+import dev.oculifelis.runicarrays.item.PocketArrayItem;
 import dev.oculifelis.runicarrays.network.RANetwork;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import dev.oculifelis.runicarrays.registry.RABlocks;
@@ -40,6 +41,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 
 @Mod(RunicArraysMod.MOD_ID)
@@ -77,6 +79,11 @@ public class RunicArraysMod {
         NeoForge.EVENT_BUS.addListener(this::recordProjectileSpell);
         NeoForge.EVENT_BUS.addListener(this::syncVisuals);
         NeoForge.EVENT_BUS.addListener(ArrayCasterEntity::spareOwnerAndAllies);
+        if (RAFeatures.POCKET_ARRAYS.on()) {
+            NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, PocketArrayItem::restoreCooldown);
+            NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, PocketArrayItem::restoreCooldown);
+            NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, PocketArrayItem::restoreCooldown);
+        }
         if (RAFeatures.WARD_MIRRORS.on()) {
             NeoForge.EVENT_BUS.addListener(dev.oculifelis.runicarrays.entity.MirrorBeams::onPlayerCast);
         }

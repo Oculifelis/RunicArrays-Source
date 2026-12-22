@@ -77,6 +77,10 @@ public class AttuningWandItem extends Item {
                 if (!DeviceAccess.mayChange(level, ownerOf(srcBe instanceof ArcaneWellBlockEntity ? be : srcBe), player)) {
                     return InteractionResult.FAIL;
                 }
+                // A well link also spends the well's mana, so the well's owner must allow it too
+                if (srcBe instanceof ArcaneWellBlockEntity srcWell && !DeviceAccess.mayChange(level, srcWell.getOwnerUuid(), player)) {
+                    return InteractionResult.FAIL;
+                }
                 if (srcBe instanceof ArcaneWellBlockEntity well) {
                     if (be instanceof SpellPylonBlockEntity p) { p.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
                     else if (be instanceof SpellCircleNodeBlockEntity c) { c.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
