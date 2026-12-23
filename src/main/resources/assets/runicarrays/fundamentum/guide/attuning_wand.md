@@ -14,7 +14,7 @@ The Attuning Wand is a reusable Runic Arrays tool. It remembers one source block
 ## Linking
 
 - Sneak-click an Arcane Well, Spell Pylon, Spell Circle or Chain-Cast Relay to bind it as the source.
-- Click another block to link it to the source.
+- Click another block to link it to the source. Click it again to remove the link.
 - Sneak-click any other block to clear the binding.
 
 What a link does depends on the source:

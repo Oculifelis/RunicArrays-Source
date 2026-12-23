@@ -1,5 +1,8 @@
 package dev.oculifelis.runicarrays.entity;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
@@ -11,13 +14,19 @@ import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import dev.oculifelis.runicarrays.config.RAConfig;
+import net.minecraft.world.damagesource.DamageScaling;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.TraceableEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -36,6 +45,8 @@ import java.util.UUID;
 public class ArrayCasterEntity extends AbstractSpellCastingMob {
     /** Persistent tag on shots fired by an array: the owner's UUID, kept after the caster is gone. */
     public static final String TAG_ARRAY_OWNER = "runicarrays_array_owner";
+    private static final StackWalker CALLERS = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+    private static final double EFFECT_REACH = 12.0;
     private static final Set<ResourceLocation> REPORTED = ConcurrentHashMap.newKeySet();
     private static final Set<ResourceLocation> BINARY_FAILURES = ConcurrentHashMap.newKeySet();
     private ResourceLocation castingSpell;
@@ -60,13 +71,21 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
     public void setSpellPowerScale(double scale) {
         double previous = spellPowerScale;
         spellPowerScale = scale;
-        var attr = getAttribute(AttributeRegistry.SPELL_POWER);
+        var attr = getAttribute(AttributeRegistry.SPELL_POWER.get());
         if (attr != null) attr.setBaseValue(attr.getBaseValue() * scale / previous);
     }
 
     public double spellPowerScale() { return spellPowerScale; }
 
+    /** A shot that never ends (a stuck or unloaded one) holds its caster for a minute at most. */
+    private static final int LONGEST_HOLD = 1200;
+    /** The caster whose spell is running right now, on the server thread. */
+    @Nullable
+    private static ArrayCasterEntity casting;
+
     private int lifeTicks = 4;
+    /** What this cast put into the world. The caster stays while any of it is left, see {@link #adopt}. */
+    private final List<Entity> shots = new ArrayList<>();
     @Nullable
     private UUID ownerUuid;
 
@@ -77,6 +96,7 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         this.setInvisible(true);
         this.setInvulnerable(true);
         this.setSilent(true);
+        this.blocksBuilding = false;   // nobody can see what would refuse their block
     }
 
     public static AttributeSupplier.Builder createCasterAttributes() {
@@ -113,10 +133,14 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
 
         castingSpell = spell.getSpellResource();
         if (BINARY_FAILURES.contains(castingSpell)) return false;
+        ArrayCasterEntity outer = casting;
+        casting = this;
         try {
             MagicData data = MagicData.getPlayerMagicData(this);
             data.setMana(Math.max(1000.0f, spell.getManaCost(spellLevel) * 2.0f));
             if (!spell.checkPreCastConditions(level, spellLevel, this, data)) return false;
+            // A friend stands in the line of fire of a spell that takes hold of whoever it points at (Root, Slow)
+            if (!allyCast && data.getAdditionalCastData() instanceof TargetEntityCastData aimed && mustSpare(level, aimed.getTarget(level))) return false;
             if (allyCast && target != null && (data.getAdditionalCastData() == null || data.getAdditionalCastData() instanceof TargetEntityCastData)) {
                 data.setAdditionalCastData(new TargetEntityCastData(target));
             }
@@ -132,7 +156,28 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
             discard();
             if (REPORTED.add(castingSpell)) RunicArraysMod.LOGGER.warn("Array cast failed for {}", castingSpell, error);
             return false;
+        } finally {
+            casting = outer;
         }
+    }
+
+    /**
+     * Called for everything that enters the world: marks what an array cast made with the array's owner, whether it
+     * came straight from the cast (fireflies, roots, tentacles) or later from one of its shots (a fire field, a cloud).
+     * Iron's spells ask their caster who is a friend before they chill, poison, pull or push somebody, and a spell whose
+     * caster is gone treats everybody as an enemy. So the caster stays until its last shot has ended.
+     */
+    public static void adopt(Entity made) {
+        if (made instanceof Player || made instanceof ArrayCasterEntity || made instanceof ItemEntity || made instanceof ExperienceOrb) return;
+        ArrayCasterEntity caster = made instanceof TraceableEntity t && t.getOwner() instanceof ArrayCasterEntity c ? c : casting;
+        if (caster == null || caster.level() != made.level()) return;
+        if (caster.ownerUuid != null) made.getPersistentData().putUUID(TAG_ARRAY_OWNER, caster.ownerUuid);
+        if (!caster.allyCast) caster.shots.add(made);
+    }
+
+    /** Somebody this attack must leave alone: the owner's side, or any other player while the server has PvP off. */
+    private boolean mustSpare(ServerLevel level, @Nullable Entity target) {
+        return target != null && ownerUuid != null && (sparesFor(level, ownerUuid, target) || pvpForbids(level, ownerUuid, target));
     }
 
     @Override
@@ -140,16 +185,25 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         if (!level().isClientSide) {
             lifeTicks--;
             if (lifeTicks <= 0) {
-                discard();
+                shots.removeIf(Entity::isRemoved);
+                if (shots.isEmpty() || tickCount > LONGEST_HOLD) discard();
             }
         }
     }
 
-    /** The array's owner, the owner's teammates and the owner's pets are allies of its proxy caster. */
+    /** The block and its shots decide when a caster goes, not the distance to the nearest player. */
+    @Override
+    public void checkDespawn() {}
+
+    @Override
+    public boolean isIgnoringBlockTriggers() { return true; }
+
+    /** The array's owner, the owner's teammates and pets, and with PvP off every player, are allies of its proxy caster. */
     @Override
     public boolean isAlliedTo(Entity other) {
         if (super.isAlliedTo(other)) return true;
-        return ownerUuid != null && level() instanceof ServerLevel sl && sparesFor(sl, ownerUuid, other);
+        if (!(level() instanceof ServerLevel sl)) return false;
+        return allyCast ? ownerUuid != null && sparesFor(sl, ownerUuid, other) : mustSpare(sl, other);
     }
 
     /**
@@ -200,8 +254,26 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         return null;
     }
 
-    /** Array shots and area spells outlive their 4-tick caster, so the owner check also runs on every hit. */
-    public static void spareOwnerAndAllies(LivingIncomingDamageEvent event) {
+    /**
+     * The game changes a mob's damage to players with the difficulty, but never a player's own spells. An array is its
+     * owner's weapon, so what the difficulty did to the hit is taken back.
+     */
+    private static float undoDifficulty(Entity target, DamageSource source, float amount) {
+        if (!(target instanceof Player) || !(source.getEntity() instanceof ArrayCasterEntity)
+                || source.type().scaling() != DamageScaling.WHEN_CAUSED_BY_LIVING_NON_PLAYER) return amount;
+        return switch (target.level().getDifficulty()) {
+            case EASY -> amount > 2f ? (amount - 1f) * 2f : amount;
+            case HARD -> amount / 1.5f;
+            default -> amount;
+        };
+    }
+
+    public static void evenDamage(LivingHurtEvent event) {
+        event.setAmount(undoDifficulty(event.getEntity(), event.getSource(), event.getAmount()));
+    }
+
+    /** A shot saved with its chunk comes back without its caster, so the owner check also runs on every hit. */
+    public static void spareOwnerAndAllies(LivingAttackEvent event) {
         if (!(event.getEntity().level() instanceof ServerLevel sl)) return;
         UUID owner = arrayOwner(event.getSource());
         if (owner == null) return;
@@ -209,10 +281,33 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
             event.setCanceled(true);
             return;
         }
+        // This event also fires for hits that cannot land; those give no credit.
+        if (event.getEntity().isDeadOrDying() || event.getEntity().isInvulnerableTo(event.getSource())) return;
         // Kills by an array count as the owner's kills: experience and player-only loot drop as for a hand kill.
         Player player = sl.getServer().getPlayerList().getPlayer(owner);
         if (player == null) player = sl.getPlayerByUUID(owner);
         if (player != null && !player.isSpectator() && event.getEntity() != player) event.getEntity().setLastHurtByPlayer(player);
+    }
+
+    /**
+     * A few spells (Acid Orb, Frostwave) put their effect on everybody near without asking who is a friend. The effect
+     * itself does not say where it comes from, so this looks for the running cast, or for an array shot close by whose
+     * own code is adding the effect.
+     */
+    public static void spareFromEffects(MobEffectEvent.Applicable event) {
+        LivingEntity target = event.getEntity();
+        if (!(target.level() instanceof ServerLevel sl) || event.getEffectInstance().getEffect().isBeneficial()) return;
+        boolean spare = casting != null && !casting.allyCast && casting.mustSpare(sl, target);
+        if (!spare) {
+            Set<Class<?>> near = new HashSet<>();
+            for (Entity shot : sl.getEntities(target, target.getBoundingBox().inflate(EFFECT_REACH),
+                    e -> !(e instanceof LivingEntity) && e.getPersistentData().hasUUID(TAG_ARRAY_OWNER))) {
+                UUID owner = shot.getPersistentData().getUUID(TAG_ARRAY_OWNER);
+                if (sparesFor(sl, owner, target) || pvpForbids(sl, owner, target)) near.add(shot.getClass());
+            }
+            spare = !near.isEmpty() && CALLERS.walk(frames -> frames.anyMatch(f -> near.contains(f.getDeclaringClass())));
+        }
+        if (spare) event.setResult(Event.Result.DENY);
     }
 
     @Override

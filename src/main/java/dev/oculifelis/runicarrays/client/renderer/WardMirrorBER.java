@@ -7,12 +7,10 @@ import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.client.RAPartModels;
 import dev.oculifelis.runicarrays.client.CircleGeometry;
 import dev.oculifelis.runicarrays.client.RunicVfx;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class WardMirrorBER implements BlockEntityRenderer<WardMirrorBlockEntity> {
@@ -55,11 +53,5 @@ public class WardMirrorBER implements BlockEntityRenderer<WardMirrorBlockEntity>
             RunicVfx.drawRibbon(pose, buf, origin, origin.add(aim.scale(3.4)), fr, fg, fb, flash * 0.96f, 0.085f);
             RunicVfx.drawRing(pose, buf, origin.x, origin.y, origin.z, 0.35f + (1.0f - flash) * 0.95f, fr, fg, fb, flash * 0.95f);
         }
-    }
-
-    /** Room for the bounce flash, which reaches 3.4 blocks along the aim. */
-    @Override
-    public AABB getRenderBoundingBox(WardMirrorBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(3.5);
     }
 }

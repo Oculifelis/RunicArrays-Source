@@ -1,0 +1,36 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " Q ",
+    "CEC",
+    "DDD"
+  ],
+  "key": {
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "E": {
+      "item": "irons_spellbooks:arcane_essence"
+    },
+    "D": {
+      "item": "minecraft:polished_deepslate"
+    }
+  },
+  "result": {
+    "item": "runicarrays:chain_relay",
+    "count": 2
+  }
+}

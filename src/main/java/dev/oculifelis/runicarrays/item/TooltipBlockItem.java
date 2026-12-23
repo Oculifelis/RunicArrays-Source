@@ -1,5 +1,7 @@
 package dev.oculifelis.runicarrays.item;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.Level;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -18,7 +20,7 @@ public class TooltipBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level ctx, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(tooltipKey).withStyle(ChatFormatting.GRAY));
     }
 }

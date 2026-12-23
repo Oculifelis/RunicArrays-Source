@@ -1,0 +1,32 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GAG",
+    "EAE",
+    "DDD"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_block"
+    },
+    "E": {
+      "item": "irons_spellbooks:arcane_essence"
+    },
+    "D": {
+      "item": "minecraft:polished_deepslate"
+    }
+  },
+  "result": {
+    "item": "runicarrays:arcane_well",
+    "count": 1
+  }
+}

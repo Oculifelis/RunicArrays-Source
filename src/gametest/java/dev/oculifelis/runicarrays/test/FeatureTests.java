@@ -24,12 +24,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -58,7 +58,7 @@ public class FeatureTests {
         if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS)) return;
         ServerPlayer p = owner(h, new BlockPos(2, 2, 6));
         h.setBlock(B, RABlocks.SPELL_PYLON.get());
-        SpellPylonBlockEntity py = h.getBlockEntity(B);
+        SpellPylonBlockEntity py = FeatureGate.blockEntity(h, B);
         py.setOwnerUuid(p.getUUID());
         py.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
         MagicData data = MagicData.getPlayerMagicData(p);
@@ -90,7 +90,7 @@ public class FeatureTests {
     public static void wellAuraIsOwnerOnlyAndShowsRibbon(GameTestHelper h) {
         if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(A);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, A);
         ServerPlayer p = owner(h, new BlockPos(3, 2, 2));
         p.setShiftKeyDown(true);
         MagicData.getPlayerMagicData(p).setMana(300);
@@ -111,17 +111,17 @@ public class FeatureTests {
     public static void manaPotionFuelsWellAndReturnsBottle(GameTestHelper h) {
         if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(A);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, A);
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "FuelPlayer"));
-        var potion = BuiltInRegistries.POTION.getHolder(ResourceLocation.parse("irons_spellbooks:instant_mana_one"));
+        var potion = BuiltInRegistries.POTION.getOptional(new ResourceLocation("irons_spellbooks:instant_mana_one"));
         if (potion.isEmpty()) { h.fail("Iron's mana potion is missing"); return; }
-        p.setItemInHand(InteractionHand.MAIN_HAND, PotionContents.createItemStack(Items.POTION, potion.get()));
+        p.setItemInHand(InteractionHand.MAIN_HAND, PotionUtils.setPotion(new ItemStack(Items.POTION), potion.get()));
         var abs = h.absolutePos(A);
         p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
         h.assertTrue(well.getStoredMana() == 200, "Instant Mana I must add 200 well mana, got " + well.getStoredMana());
         h.assertTrue(p.getInventory().countItem(Items.GLASS_BOTTLE) == 1, "The empty bottle must come back");
-        var ink = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("irons_spellbooks:common_ink")));
+        var ink = new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("irons_spellbooks:common_ink")));
         p.setItemInHand(InteractionHand.MAIN_HAND, ink);
         p.gameMode.useItemOn(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
@@ -135,8 +135,8 @@ public class FeatureTests {
         h.setBlock(A.below(), net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN);
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
         h.setBlock(B, RABlocks.ARCANE_WELL.get());
-        ArcaneWellBlockEntity fed = h.getBlockEntity(A);
-        ArcaneWellBlockEntity plain = h.getBlockEntity(B);
+        ArcaneWellBlockEntity fed = FeatureGate.blockEntity(h, A);
+        ArcaneWellBlockEntity plain = FeatureGate.blockEntity(h, B);
         h.runAfterDelay(45, () -> {
             h.assertTrue(fed.getStoredMana() > 0, "A well on Crying Obsidian must gain mana; below is "
                     + h.getBlockState(A.below()) + ", trickle " + dev.oculifelis.runicarrays.data.RADataReload.getWellTrickle(h.getBlockState(A.below())));
@@ -151,8 +151,8 @@ public class FeatureTests {
         ServerPlayer p = owner(h, new BlockPos(2, 2, 5));
         p.setHealth(6);
         h.setBlock(A, RABlocks.POCKET_ARRAY_MARKER.get());
-        PocketArrayMarkerBlockEntity marker = h.getBlockEntity(A);
-        marker.configure(ResourceLocation.parse("irons_spellbooks:blessing_of_life"), 3, p.getUUID(), 5);
+        PocketArrayMarkerBlockEntity marker = FeatureGate.blockEntity(h, A);
+        marker.configure(new ResourceLocation("irons_spellbooks:blessing_of_life"), 3, p.getUUID(), 5);
         h.runAfterDelay(30, () -> {
             h.assertTrue(p.getHealth() > 6, "A pocket array with Blessing of Life must heal its owner");
             leave(h, p);
@@ -165,7 +165,7 @@ public class FeatureTests {
         Vec3 from = Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 2, 2)));
         Vec3 to = Vec3.atCenterOf(h.absolutePos(mirrorPos));
         return caster.castAt(h.getLevel(), from, to.subtract(from), SpellRegistry.getSpell(
-                ResourceLocation.parse("irons_spellbooks:eldritch_blast")), 1, null);
+                new ResourceLocation("irons_spellbooks:eldritch_blast")), 1, null);
     }
 
     @GameTest(template = "empty")
@@ -175,8 +175,8 @@ public class FeatureTests {
         BlockPos mirrorPos = new BlockPos(5, 2, 2);
         h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
         h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
-        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, wellPos);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(h, mirrorPos);
         well.addMana(500);
         mirror.setLinkedWellPos(h.absolutePos(wellPos));
         h.assertTrue(castBeamAtMirror(h, mirrorPos), "Eldritch Blast must cast");

@@ -9,7 +9,6 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -74,14 +73,14 @@ public final class RunicVfx {
         Matrix4f m = last.pose();
         int light = LightTexture.FULL_BRIGHT;
         int ov = OverlayTexture.NO_OVERLAY;
-        vc.addVertex(m, -r, 0f, -r).setColor(red, green, blue, alpha).setUv(0f, 0f).setOverlay(ov).setLight(light).setNormal(last, 0, 1, 0);
-        vc.addVertex(m, -r, 0f,  r).setColor(red, green, blue, alpha).setUv(0f, 1f).setOverlay(ov).setLight(light).setNormal(last, 0, 1, 0);
-        vc.addVertex(m,  r, 0f,  r).setColor(red, green, blue, alpha).setUv(1f, 1f).setOverlay(ov).setLight(light).setNormal(last, 0, 1, 0);
-        vc.addVertex(m,  r, 0f, -r).setColor(red, green, blue, alpha).setUv(1f, 0f).setOverlay(ov).setLight(light).setNormal(last, 0, 1, 0);
-        vc.addVertex(m,  r, 0f, -r).setColor(red, green, blue, alpha).setUv(1f, 0f).setOverlay(ov).setLight(light).setNormal(last, 0, -1, 0);
-        vc.addVertex(m,  r, 0f,  r).setColor(red, green, blue, alpha).setUv(1f, 1f).setOverlay(ov).setLight(light).setNormal(last, 0, -1, 0);
-        vc.addVertex(m, -r, 0f,  r).setColor(red, green, blue, alpha).setUv(0f, 1f).setOverlay(ov).setLight(light).setNormal(last, 0, -1, 0);
-        vc.addVertex(m, -r, 0f, -r).setColor(red, green, blue, alpha).setUv(0f, 0f).setOverlay(ov).setLight(light).setNormal(last, 0, -1, 0);
+        vc.vertex(m, -r, 0f, -r).color(red, green, blue, alpha).uv(0f, 0f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+        vc.vertex(m, -r, 0f,  r).color(red, green, blue, alpha).uv(0f, 1f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+        vc.vertex(m,  r, 0f,  r).color(red, green, blue, alpha).uv(1f, 1f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+        vc.vertex(m,  r, 0f, -r).color(red, green, blue, alpha).uv(1f, 0f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+        vc.vertex(m,  r, 0f, -r).color(red, green, blue, alpha).uv(1f, 0f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
+        vc.vertex(m,  r, 0f,  r).color(red, green, blue, alpha).uv(1f, 1f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
+        vc.vertex(m, -r, 0f,  r).color(red, green, blue, alpha).uv(0f, 1f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
+        vc.vertex(m, -r, 0f, -r).color(red, green, blue, alpha).uv(0f, 0f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
     }
 
     /**
@@ -180,14 +179,14 @@ public final class RunicVfx {
 
     private static void emitQuad(Matrix4f m, VertexConsumer vc, Vec3 p1, Vec3 p2, Vec3 p3, Vec3 p4,
                                  float r, float g, float b, float a) {
-        vc.addVertex(m, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p2.x, (float) p2.y, (float) p2.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p3.x, (float) p3.y, (float) p3.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p4.x, (float) p4.y, (float) p4.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p4.x, (float) p4.y, (float) p4.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p3.x, (float) p3.y, (float) p3.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p2.x, (float) p2.y, (float) p2.z).setColor(r, g, b, a);
-        vc.addVertex(m, (float) p1.x, (float) p1.y, (float) p1.z).setColor(r, g, b, a);
+        vc.vertex(m, (float) p1.x, (float) p1.y, (float) p1.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p2.x, (float) p2.y, (float) p2.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p3.x, (float) p3.y, (float) p3.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p4.x, (float) p4.y, (float) p4.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p4.x, (float) p4.y, (float) p4.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p3.x, (float) p3.y, (float) p3.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p2.x, (float) p2.y, (float) p2.z).color(r, g, b, a).endVertex();
+        vc.vertex(m, (float) p1.x, (float) p1.y, (float) p1.z).color(r, g, b, a).endVertex();
     }
 
     public static void drawLine(PoseStack pose, VertexConsumer vc, Vec3 a, Vec3 b, float r, float g, float bCol, float alpha) {
@@ -197,7 +196,7 @@ public final class RunicVfx {
         float nx = len > 1e-5 ? (float) (n.x / len) : 0f;
         float ny = len > 1e-5 ? (float) (n.y / len) : 1f;
         float nz = len > 1e-5 ? (float) (n.z / len) : 0f;
-        vc.addVertex(last, (float) a.x, (float) a.y, (float) a.z).setColor(r, g, bCol, alpha).setNormal(last, nx, ny, nz);
-        vc.addVertex(last, (float) b.x, (float) b.y, (float) b.z).setColor(r, g, bCol, alpha).setNormal(last, nx, ny, nz);
+        vc.vertex(last.pose(), (float) a.x, (float) a.y, (float) a.z).color(r, g, bCol, alpha).normal(last.normal(), nx, ny, nz).endVertex();
+        vc.vertex(last.pose(), (float) b.x, (float) b.y, (float) b.z).color(r, g, bCol, alpha).normal(last.normal(), nx, ny, nz).endVertex();
     }
 }

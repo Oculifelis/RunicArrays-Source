@@ -1,0 +1,24 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "ward_mirrors"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "item": "irons_spellbooks:arcane_essence"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    }
+  ],
+  "result": {
+    "item": "runicarrays:split_lens",
+    "count": 1
+  }
+}

@@ -7,7 +7,6 @@ import com.mojang.math.Axis;
 import dev.oculifelis.runicarrays.client.RAPartModels;
 import dev.oculifelis.runicarrays.client.CircleGeometry;
 import dev.oculifelis.runicarrays.client.RunicVfx;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import dev.oculifelis.runicarrays.config.RAConfig;
@@ -15,7 +14,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity> {
@@ -83,10 +81,5 @@ public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity>
         double dx = c[0] - 0.5, dz = c[2] - 0.5;
         if (Math.abs(dx) > Math.abs(dz)) return dx > 0 ? 0 : 2;
         return dz > 0 ? 1 : 3;
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(ChainRelayBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(RAConfig.WELL_LINK_RANGE.get() + 2.0);
     }
 }

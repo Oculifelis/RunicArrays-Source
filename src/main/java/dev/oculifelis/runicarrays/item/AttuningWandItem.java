@@ -44,8 +44,8 @@ public class AttuningWandItem extends Item {
         if (player.isShiftKeyDown()) {
             if (be instanceof ArcaneWellBlockEntity || be instanceof SpellPylonBlockEntity
                     || be instanceof SpellCircleNodeBlockEntity || be instanceof ChainRelayBlockEntity) {
-                stack.set(RADataComponents.BOUND_POS, clicked.immutable());
-                stack.set(RADataComponents.BOUND_DIMENSION, level.dimension().location());
+                RADataComponents.BOUND_POS.set(stack, clicked.immutable());
+                RADataComponents.BOUND_DIMENSION.set(stack, level.dimension().location());
                 if (!level.isClientSide) {
                     player.displayClientMessage(Component.translatable("message.runicarrays.wand_bound",
                             clicked.getX(), clicked.getY(), clicked.getZ()), true);
@@ -53,9 +53,9 @@ public class AttuningWandItem extends Item {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            if (stack.has(RADataComponents.BOUND_POS)) {
-                stack.remove(RADataComponents.BOUND_POS);
-                stack.remove(RADataComponents.BOUND_DIMENSION);
+            if (RADataComponents.BOUND_POS.has(stack)) {
+                RADataComponents.BOUND_POS.remove(stack);
+                RADataComponents.BOUND_DIMENSION.remove(stack);
                 if (!level.isClientSide) {
                     player.displayClientMessage(Component.translatable("message.runicarrays.wand_cleared"), true);
                 }
@@ -64,8 +64,8 @@ public class AttuningWandItem extends Item {
             return InteractionResult.PASS;
         }
 
-        BlockPos source = stack.get(RADataComponents.BOUND_POS);
-        if (source != null && !level.dimension().location().equals(stack.get(RADataComponents.BOUND_DIMENSION))) {
+        BlockPos source = RADataComponents.BOUND_POS.get(stack);
+        if (source != null && !level.dimension().location().equals(RADataComponents.BOUND_DIMENSION.get(stack))) {
             if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.runicarrays.rebind"), true);
             return InteractionResult.FAIL;
         }
@@ -76,6 +76,12 @@ public class AttuningWandItem extends Item {
                 // A well link changes the clicked device; a chain link changes the source caster or relay
                 if (!DeviceAccess.mayChange(level, ownerOf(srcBe instanceof ArcaneWellBlockEntity ? be : srcBe), player)) {
                     return InteractionResult.FAIL;
+                }
+                // Linking the same pair again takes the link away
+                if (unlink(srcBe, source, be, clicked)) {
+                    player.displayClientMessage(Component.translatable("message.runicarrays.wand_unlinked"), true);
+                    level.playSound(null, clicked, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 0.8f);
+                    return InteractionResult.SUCCESS;
                 }
                 // A well link also spends the well's mana, so the well's owner must allow it too
                 if (srcBe instanceof ArcaneWellBlockEntity srcWell && !DeviceAccess.mayChange(level, srcWell.getOwnerUuid(), player)) {
@@ -124,6 +130,24 @@ public class AttuningWandItem extends Item {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** Removes the link from the source to the clicked block, or returns false when there is none. */
+    private static boolean unlink(@Nullable BlockEntity src, BlockPos source, @Nullable BlockEntity be, BlockPos clicked) {
+        if (src instanceof ArcaneWellBlockEntity well) {
+            if (be instanceof SpellPylonBlockEntity p && source.equals(p.getLinkedWellPos())) p.setLinkedWellPos(null);
+            else if (be instanceof SpellCircleNodeBlockEntity c && source.equals(c.getLinkedWellPos())) c.setLinkedWellPos(null);
+            else if (be instanceof ChainRelayBlockEntity r && source.equals(r.getLinkedWellPos())) r.setLinkedWellPos(null);
+            else if (be instanceof WardMirrorBlockEntity m && source.equals(m.getLinkedWellPos())) m.setLinkedWellPos(null);
+            else return false;
+            well.removeLinkedNode(clicked);
+            return true;
+        }
+        if (!(be instanceof IChainTriggerable)) return false;
+        if (src instanceof ChainRelayBlockEntity relay) return relay.removeTarget(clicked);
+        if (src instanceof SpellPylonBlockEntity p && clicked.equals(p.getChainTargetPos())) { p.setChainTargetPos(null); return true; }
+        if (src instanceof SpellCircleNodeBlockEntity c && clicked.equals(c.getChainTargetPos())) { c.setChainTargetPos(null); return true; }
+        return false;
+    }
+
     @Nullable
     private static UUID ownerOf(@Nullable BlockEntity be) {
         if (be instanceof SpellPylonBlockEntity p) return p.getOwnerUuid();
@@ -134,8 +158,8 @@ public class AttuningWandItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        BlockPos bound = stack.get(RADataComponents.BOUND_POS);
+    public void appendHoverText(ItemStack stack, @Nullable Level ctx, List<Component> tooltip, TooltipFlag flag) {
+        BlockPos bound = RADataComponents.BOUND_POS.get(stack);
         if (bound != null) {
             tooltip.add(Component.translatable("tooltip.runicarrays.bound_pos", bound.getX(), bound.getY(), bound.getZ()));
         } else {

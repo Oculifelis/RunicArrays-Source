@@ -217,7 +217,7 @@
         }
       },
       "name": "foot_gem",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -342,7 +342,7 @@
         }
       },
       "name": "frame_w_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -467,7 +467,7 @@
         }
       },
       "name": "frame_e_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -592,7 +592,7 @@
         }
       },
       "name": "frame_top_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -1011,7 +1011,7 @@
         }
       },
       "name": "mirror_face",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -1085,7 +1085,7 @@
         }
       },
       "name": "lens",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false

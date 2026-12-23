@@ -1,49 +1,59 @@
 package dev.oculifelis.runicarrays.config;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import com.electronwill.nightconfig.core.io.ParsingException;
+import com.electronwill.nightconfig.core.io.WritingMode;
+import dev.oculifelis.runicarrays.RunicArraysMod;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.function.Predicate;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class RAConfig {
-    /** NeoForge's own on/off entries also accept "true" in quotes, then crash when one is read. Here it counts as a wrong value. */
+    /** Forge's own on/off entries also accept "true" in quotes, then crash when one is read. Here it counts as a wrong value. */
     public static final Predicate<Object> ON_OFF = value -> value instanceof Boolean;
 
-    public static final ModConfigSpec SERVER_SPEC;
-    public static final ModConfigSpec CLIENT_SPEC;
+    public static final ForgeConfigSpec SERVER_SPEC;
+    public static final ForgeConfigSpec CLIENT_SPEC;
 
-    public static final ModConfigSpec.DoubleValue MANA_COST_MULTIPLIER;
-    public static final ModConfigSpec.DoubleValue COOLDOWN_MULTIPLIER;
-    public static final ModConfigSpec.IntValue MAX_PYLONS_PER_CHUNK;
-    public static final ModConfigSpec.IntValue MAX_CHAIN_DEPTH;
-    public static final ModConfigSpec.IntValue MAX_MIRROR_BOUNCES;
-    public static final ModConfigSpec.IntValue WELL_MAX_MANA;
-    public static final ModConfigSpec.IntValue WELL_LINK_RANGE;
-    public static final ModConfigSpec.ConfigValue<Boolean> ALLOW_FRIENDLY_FIRE;
-    public static final ModConfigSpec.ConfigValue<Boolean> FREE_UNLINKED_HAND_BOUNCE;
-    public static final ModConfigSpec.IntValue POCKET_ARRAY_COOLDOWN_TICKS;
-    public static final ModConfigSpec.ConfigValue<Boolean> OWNER_MANA_FALLBACK;
-    public static final ModConfigSpec.IntValue OWNER_MANA_RANGE;
-    public static final ModConfigSpec.ConfigValue<Boolean> MIRROR_BEAMS;
-    public static final ModConfigSpec.ConfigValue<Boolean> OWNER_ONLY_DEVICES;
+    public static final ForgeConfigSpec.DoubleValue MANA_COST_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue COOLDOWN_MULTIPLIER;
+    public static final ForgeConfigSpec.IntValue MAX_PYLONS_PER_CHUNK;
+    public static final ForgeConfigSpec.IntValue MAX_CHAIN_DEPTH;
+    public static final ForgeConfigSpec.IntValue MAX_MIRROR_BOUNCES;
+    public static final ForgeConfigSpec.IntValue WELL_MAX_MANA;
+    public static final ForgeConfigSpec.IntValue WELL_LINK_RANGE;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> ALLOW_FRIENDLY_FIRE;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> FREE_UNLINKED_HAND_BOUNCE;
+    public static final ForgeConfigSpec.IntValue POCKET_ARRAY_COOLDOWN_TICKS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> OWNER_MANA_FALLBACK;
+    public static final ForgeConfigSpec.IntValue OWNER_MANA_RANGE;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> MIRROR_BEAMS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> OWNER_ONLY_DEVICES;
 
-    public static final ModConfigSpec.DoubleValue CIRCLE_BLOOM_OPACITY;
-    public static final ModConfigSpec.ConfigValue<Boolean> RENDER_IDLE_TETHERS;
-    public static final ModConfigSpec.ConfigValue<Boolean> GLOWING_CRYSTALS;
-    public static final ModConfigSpec.DoubleValue PARTICLE_DENSITY;
+    public static final ForgeConfigSpec.DoubleValue CIRCLE_BLOOM_OPACITY;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> RENDER_IDLE_TETHERS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> GLOWING_CRYSTALS;
+    public static final ForgeConfigSpec.DoubleValue PARTICLE_DENSITY;
 
     /** Feature switches, read once at game start (file runicarrays-common.toml). */
-    public static final ModConfigSpec FEATURES_SPEC;
+    public static final ForgeConfigSpec FEATURES_SPEC;
     public static final String FEATURES_FILE = "runicarrays-common.toml";
-    public static final ModConfigSpec.ConfigValue<Boolean> SPELL_PYLONS;
-    public static final ModConfigSpec.ConfigValue<Boolean> SPELL_CIRCLES;
-    public static final ModConfigSpec.ConfigValue<Boolean> WARD_MIRRORS;
-    public static final ModConfigSpec.ConfigValue<Boolean> ARCANE_WELLS;
-    public static final ModConfigSpec.ConfigValue<Boolean> CHAIN_RELAYS;
-    public static final ModConfigSpec.ConfigValue<Boolean> POCKET_ARRAYS;
-    public static final ModConfigSpec.ConfigValue<Boolean> MATERIAL_PACKS;
-    public static final ModConfigSpec.ConfigValue<Boolean> JADE_COMPAT;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> SPELL_PYLONS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> SPELL_CIRCLES;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> WARD_MIRRORS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> ARCANE_WELLS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> CHAIN_RELAYS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> POCKET_ARRAYS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> MATERIAL_PACKS;
+    public static final ForgeConfigSpec.ConfigValue<Boolean> JADE_COMPAT;
 
     static {
-        ModConfigSpec.Builder features = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder features = new ForgeConfigSpec.Builder();
         features.comment("Feature groups. Read once when the game starts, so a change needs a restart.",
                 "A switched-off group registers no blocks, items or block entities and runs none of its code.",
                 "Its recipes, advancements, loot tables and guide pages are left out too.",
@@ -74,7 +84,7 @@ public final class RAConfig {
         features.pop();
         FEATURES_SPEC = features.build();
 
-        ModConfigSpec.Builder server = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder server = new ForgeConfigSpec.Builder();
         server.push("casting");
         MANA_COST_MULTIPLIER = server.comment("Multiplies the mana a pylon or spell circle spends on each cast.")
                 .defineInRange("manaCostMultiplier", 1.25, 0.1, 10.0);
@@ -107,7 +117,7 @@ public final class RAConfig {
         server.pop();
         SERVER_SPEC = server.build();
 
-        ModConfigSpec.Builder client = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder client = new ForgeConfigSpec.Builder();
         client.push("visuals");
         CIRCLE_BLOOM_OPACITY = client.comment("How strong the glowing sigils of pylons, spell circles and pocket arrays are.")
                 .defineInRange("circleBloomOpacity", 0.85, 0.1, 1.0);
@@ -123,6 +133,41 @@ public final class RAConfig {
     }
 
     private RAConfig() {}
+
+    /** Reads runicarrays-common.toml, writing it with the defaults first when it is missing or incomplete. */
+    public static void loadFeatures() {
+        load(FMLPaths.CONFIGDIR.get().resolve(FEATURES_FILE), FEATURES_SPEC);
+    }
+
+    /**
+     * Fills a spec from a file. A file that cannot be parsed is kept beside it with ".bak" on the end and a fresh one
+     * is written, so a half-written file does not stay broken. The spec always ends up loaded, on defaults at worst.
+     */
+    public static void load(Path path, ForgeConfigSpec spec) {
+        try {
+            read(path, spec);
+        } catch (ParsingException broken) {
+            RunicArraysMod.LOGGER.error("{} is not valid TOML and was replaced with the defaults. The old file is now {}.bak",
+                    path, path.getFileName(), broken);
+            try {
+                Files.move(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+                read(path, spec);
+            } catch (IOException | RuntimeException e) {
+                RunicArraysMod.LOGGER.error("Could not replace {}", path, e);
+            }
+        } catch (RuntimeException e) {
+            RunicArraysMod.LOGGER.error("Could not read or write {}", path, e);
+        }
+        if (!spec.isLoaded()) spec.setConfig(CommentedConfig.inMemory());
+    }
+
+    private static void read(Path path, ForgeConfigSpec spec) {
+        try (CommentedFileConfig file = CommentedFileConfig.builder(path)
+                .sync().preserveInsertionOrder().writingMode(WritingMode.REPLACE).build()) {
+            file.load();
+            spec.setConfig(file);
+        }
+    }
 
     /** Light for floating crystals: self-lit unless glowingCrystals is off. */
     public static int crystalLight(int packedLight) {

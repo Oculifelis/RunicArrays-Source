@@ -2,10 +2,10 @@ package dev.oculifelis.runicarrays.config;
 
 import java.util.Locale;
 import java.util.Optional;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
- * The feature groups from runicarrays-common.toml. The file is a startup config, so it is loaded before any
+ * The feature groups from runicarrays-common.toml. The mod reads the file before any
  * registration and every switch is fixed for the whole run.
  */
 public enum RAFeatures {
@@ -19,9 +19,9 @@ public enum RAFeatures {
     JADE("jade", RAConfig.JADE_COMPAT);
 
     private final String key;
-    private final ModConfigSpec.ConfigValue<Boolean> value;
+    private final ForgeConfigSpec.ConfigValue<Boolean> value;
 
-    RAFeatures(String key, ModConfigSpec.ConfigValue<Boolean> value) {
+    RAFeatures(String key, ForgeConfigSpec.ConfigValue<Boolean> value) {
         this.key = key;
         this.value = value;
     }

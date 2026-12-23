@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "runicarrays:spell_circle_node",
+      "required": false
+    }
+  ]
+}

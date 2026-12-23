@@ -1,0 +1,10 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="runicarrays_test"
+version="1.0.0"
+displayName="Runic Arrays Tests"
+authors="Oculifelis"
+description="Automated GameTests for Runic Arrays."

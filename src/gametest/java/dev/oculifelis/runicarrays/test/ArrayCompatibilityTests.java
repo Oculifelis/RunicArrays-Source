@@ -20,9 +20,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import java.util.UUID;
 
 @GameTestHolder("runicarrays_test")
@@ -45,10 +45,10 @@ public class ArrayCompatibilityTests {
     public static void wellOnlyConsumesFuelOrPersonalMana(GameTestHelper h) {
         if (!FeatureGate.need(h, RAFeatures.ARCANE_WELLS)) return;
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(A);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, A);
         var p = player(h);
         var essence = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                ResourceLocation.parse("irons_spellbooks:arcane_essence")), 2);
+                new ResourceLocation("irons_spellbooks:arcane_essence")), 2);
         p.setItemInHand(InteractionHand.MAIN_HAND, essence);
         click(h, p, A, false);
         h.assertTrue(essence.getCount() == 1 && well.getStoredMana() == 150, "Fuel must add mana once");
@@ -76,16 +76,16 @@ public class ArrayCompatibilityTests {
         h.setBlock(A,RABlocks.ARCANE_WELL.get());
         h.setBlock(B,RABlocks.WARD_MIRROR.get());
         click(h,p,A,true);
-        if (!h.absolutePos(A).equals(p.getMainHandItem().get(RADataComponents.BOUND_POS))) {h.fail("Binding setup failed");return;}
+        if (!h.absolutePos(A).equals(RADataComponents.BOUND_POS.get(p.getMainHandItem()))) {h.fail("Binding setup failed");return;}
         click(h,p,B,false);
-        WardMirrorBlockEntity m = h.getBlockEntity(B);
+        WardMirrorBlockEntity m = FeatureGate.blockEntity(h, B);
         h.assertTrue(h.absolutePos(A).equals(m.getLinkedWellPos()) && m.getYawStep() == 0, "Bound wand must link the mirror without rotating it");
         h.setBlock(A,RABlocks.SPELL_PYLON.get());
         h.setBlock(B,RABlocks.CHAIN_RELAY.get());
         click(h,p,A,true);
         click(h,p,B,false);
-        SpellPylonBlockEntity py = h.getBlockEntity(A);
-        ChainRelayBlockEntity relay = h.getBlockEntity(B);
+        SpellPylonBlockEntity py = FeatureGate.blockEntity(h, A);
+        ChainRelayBlockEntity relay = FeatureGate.blockEntity(h, B);
         h.assertTrue(h.absolutePos(B).equals(py.getChainTargetPos()) && relay.getDelayTicks() == 10, "Bound wand must link the relay without changing delay");
         h.succeed();
     }
@@ -96,10 +96,10 @@ public class ArrayCompatibilityTests {
         var pocket = new ItemStack(RAItems.POCKET_ARRAY.get());
         p.setItemInHand(InteractionHand.MAIN_HAND,pocket);
         h.setBlock(A,RABlocks.SPELL_PYLON.get());
-        SpellPylonBlockEntity py=h.getBlockEntity(A);
+        SpellPylonBlockEntity py=FeatureGate.blockEntity(h, A);
         py.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(),1);
         click(h,p,A,true);
-        if (!pocket.has(RADataComponents.POCKET_BLUEPRINT)) {h.fail("Pocket setup failed");return;}
+        if (!RADataComponents.POCKET_BLUEPRINT.has(pocket)) {h.fail("Pocket setup failed");return;}
         h.setBlock(B,Blocks.STONE);
         h.setBlock(B.above(),Blocks.STONE);
         var magic=MagicData.getPlayerMagicData(p);
@@ -118,13 +118,13 @@ public class ArrayCompatibilityTests {
         var p=player(h);
         h.setBlock(A,RABlocks.ARCANE_WELL.get());
         h.setBlock(B,RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well=h.getBlockEntity(A);
-        SpellPylonBlockEntity py=h.getBlockEntity(B);
+        ArcaneWellBlockEntity well=FeatureGate.blockEntity(h, A);
+        SpellPylonBlockEntity py=FeatureGate.blockEntity(h, B);
         well.addMana(1900); py.setLinkedWellPos(h.absolutePos(A)); py.setOwnerUuid(p.getUUID());
         py.cycleTargetMode(p);py.cycleTargetMode(p);
         p.teleportTo(h.absolutePos(A).getX()+0.5,h.absolutePos(A).getY()+1.0,h.absolutePos(A).getZ()+0.5); p.setHealth(5);
         for (String id: new String[]{"heal","fortify","oakskin","haste"}) {
-            py.setImprintedSpellDirect(ResourceLocation.fromNamespaceAndPath("irons_spellbooks",id),1);
+            py.setImprintedSpellDirect(new ResourceLocation("irons_spellbooks",id),1);
             float before=well.getStoredMana();
             boolean ok=py.castSpellAt(h.getLevel(),p.getEyePosition(),p,0);
             h.assertTrue(!ok && well.getStoredMana() == before, "Personal spell must stay player-only: " + id);
@@ -138,25 +138,25 @@ public class ArrayCompatibilityTests {
         h.getLevel().addNewPlayer(owner);
         h.setBlock(A, RABlocks.ARCANE_WELL.get());
         h.setBlock(B, RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(A);
-        SpellPylonBlockEntity pylon = h.getBlockEntity(B);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, A);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(h, B);
         well.addMana(1000);
         pylon.setLinkedWellPos(h.absolutePos(A));
         pylon.setOwnerUuid(owner.getUUID());
         pylon.cycleTargetMode(owner);
         pylon.cycleTargetMode(owner);
-        var boost = ResourceLocation.parse("monsterspellbooks:enchanters_boost");
-        if (SpellRegistry.REGISTRY.containsKey(boost)) {
+        var boost = new ResourceLocation("monsterspellbooks:enchanters_boost");
+        if (SpellRegistry.REGISTRY.get().containsKey(boost)) {
             pylon.setImprintedSpellDirect(boost, 1);
             h.assertTrue(pylon.castSpellAt(h.getLevel(), owner.getEyePosition(), owner, 0), "Enchanter's Boost must cast");
             h.assertTrue(owner.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST),
                     "Enchanter's Boost must grant Strength to the selected player");
         }
-        pylon.setImprintedSpellDirect(ResourceLocation.parse("irons_spellbooks:blessing_of_life"), 1);
+        pylon.setImprintedSpellDirect(new ResourceLocation("irons_spellbooks:blessing_of_life"), 1);
         owner.setHealth(5);
         h.assertTrue(pylon.castSpellAt(h.getLevel(), owner.getEyePosition(), owner, 0), "Blessing of Life should cast");
         h.assertTrue(owner.getHealth() > 5, "Blessing of Life must heal the selected owner");
-        pylon.setImprintedSpellDirect(ResourceLocation.parse("irons_spellbooks:healing_circle"), 1);
+        pylon.setImprintedSpellDirect(new ResourceLocation("irons_spellbooks:healing_circle"), 1);
         owner.setHealth(5);
         h.assertTrue(pylon.castSpellAt(h.getLevel(), owner.getEyePosition(), owner, 0), "Healing Circle should cast for its owner");
         h.runAfterDelay(35, () -> {
@@ -169,9 +169,9 @@ public class ArrayCompatibilityTests {
     public static void freeRedirect(GameTestHelper h) {
         if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS)) return;
         h.setBlock(A,RABlocks.WARD_MIRROR.get());
-        WardMirrorBlockEntity mirror=h.getBlockEntity(A);
+        WardMirrorBlockEntity mirror=FeatureGate.blockEntity(h, A);
         // DESIGN: an unlinked Redirect is free only for a player's hand-cast trickshot.
-        var bolt=new FireboltProjectile(h.getLevel(), h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL));
+        var bolt=new FireboltProjectile(h.getLevel(), h.makeMockPlayer());
         boolean ok=mirror.interceptProjectile(h.getLevel(),bolt);
         h.assertTrue(ok, "Unlinked redirect should still work for a hand cast");
         h.succeed();
@@ -184,23 +184,30 @@ public class ArrayCompatibilityTests {
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
         helper.setBlock(relayPos, RABlocks.CHAIN_RELAY.get());
         helper.setBlock(B, RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well = helper.getBlockEntity(A);
-        ChainRelayBlockEntity relay = helper.getBlockEntity(relayPos);
-        SpellPylonBlockEntity pylon = helper.getBlockEntity(B);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, A);
+        ChainRelayBlockEntity relay = FeatureGate.blockEntity(helper, relayPos);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(helper, B);
         well.addMana(100);
         pylon.setLinkedWellPos(helper.absolutePos(A));
         pylon.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
         relay.setLinkedWellPos(helper.absolutePos(A));
         relay.addTarget(helper.absolutePos(B));
+        // Chain Only, so only the pulse can fire it; the pulse needs a target
+        var wandUser = helper.makeMockPlayer();
+        pylon.cycleTargetMode(wandUser);
+        pylon.cycleTargetMode(wandUser);
+        helper.assertTrue(pylon.getTargetMode() == SpellPylonBlockEntity.TargetMode.CHAIN_ONLY, "The pylon must be in Chain Only mode");
+        var husk = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(7, 2, 3));
         helper.assertTrue(relay.triggerFromChain(3, null), "Funded relay should queue a pulse");
         helper.assertTrue(well.getStoredMana() == 95, "Relay charges once when queued");
-        var saved = relay.saveWithoutMetadata(level.registryAccess());
+        var saved = relay.saveWithoutMetadata();
         helper.setBlock(relayPos, Blocks.AIR);
         helper.setBlock(relayPos, RABlocks.CHAIN_RELAY.get());
-        ChainRelayBlockEntity restored = helper.getBlockEntity(relayPos);
-        restored.loadWithComponents(saved, level.registryAccess());
+        ChainRelayBlockEntity restored = FeatureGate.blockEntity(helper, relayPos);
+        restored.load(saved);
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(well.getStoredMana() == 82.5f, "Restored pulse must fire exactly once");
+            husk.discard();
             helper.succeed();
         });
     }
@@ -208,15 +215,15 @@ public class ArrayCompatibilityTests {
     @GameTest(template = "empty")
     public static void windBladeSpawnsItsProjectile(GameTestHelper helper) {
         if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
-        var windId = ResourceLocation.parse("wind_spellbooks:wind_blade");
-        if (!SpellRegistry.REGISTRY.containsKey(windId)) {
+        var windId = new ResourceLocation("wind_spellbooks:wind_blade");
+        if (!SpellRegistry.REGISTRY.get().containsKey(windId)) {
             helper.succeed();
             return;
         }
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
         helper.setBlock(B, RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well = helper.getBlockEntity(A);
-        SpellPylonBlockEntity pylon = helper.getBlockEntity(B);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, A);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(helper, B);
         well.addMana(100);
         pylon.setLinkedWellPos(helper.absolutePos(A));
         pylon.setImprintedSpellDirect(windId, 1);
@@ -235,11 +242,11 @@ public class ArrayCompatibilityTests {
         if (!FeatureGate.need(helper, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
         helper.setBlock(B, RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well = helper.getBlockEntity(A);
-        SpellPylonBlockEntity pylon = helper.getBlockEntity(B);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, A);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(helper, B);
         well.addMana(1000);
         pylon.setLinkedWellPos(helper.absolutePos(A));
-        pylon.setImprintedSpellDirect(ResourceLocation.parse("irons_spellbooks:wololo"), 1);
+        pylon.setImprintedSpellDirect(new ResourceLocation("irons_spellbooks:wololo"), 1);
         var aim = Vec3.atCenterOf(helper.absolutePos(B.south(4)));
         helper.assertTrue(!pylon.castSpellAt(helper.getLevel(), aim, null, 0), "Wololo needs an eligible sheep");
         helper.assertTrue(well.getStoredMana() == 1000, "Declined cast must keep its mana");
@@ -252,8 +259,8 @@ public class ArrayCompatibilityTests {
         helper.setBlock(A, RABlocks.ARCANE_WELL.get());
         helper.setBlock(B, RABlocks.WARD_MIRROR.get());
         var level = helper.getLevel();
-        ArcaneWellBlockEntity well = helper.getBlockEntity(A);
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(B);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, A);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, B);
         well.addMana(200);
         mirror.setLinkedWellPos(helper.absolutePos(A));
         mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
@@ -270,8 +277,8 @@ public class ArrayCompatibilityTests {
         for (String name : new String[]{"arcane_well","attuning_wand","chain_relay","overcharge_lens","pocket_array",
                 "redirect_lens","spell_circle_node","spell_pylon","split_lens","ward_mirror"}) {
             if (!FeatureGate.usable(name)) continue; // a switched-off group drops its unlock on purpose
-            var advancement = manager.get(RunicArraysMod.id("recipes/" + name));
-            helper.assertTrue(advancement != null && advancement.value().rewards().recipes().contains(RunicArraysMod.id(name)),
+            var advancement = manager.getAdvancement(RunicArraysMod.id("recipes/" + name));
+            helper.assertTrue(advancement != null && java.util.Arrays.asList(advancement.getRewards().getRecipes()).contains(RunicArraysMod.id(name)),
                     "Missing recipe-book unlock for " + name);
         }
         helper.succeed();
@@ -279,15 +286,14 @@ public class ArrayCompatibilityTests {
 
     @GameTest(template="empty")
     public static void serverSettingsRoundTrip(GameTestHelper h) {
-        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         try {
             var original = dev.oculifelis.runicarrays.data.RADataReload.serverVisuals();
-            var codec = dev.oculifelis.runicarrays.network.VisualSettings.CODEC;
-            codec.encode(buf, original);
-            var decoded = codec.decode(buf);
+            original.write(buf);
+            var decoded = dev.oculifelis.runicarrays.network.VisualSettings.read(buf);
             h.assertTrue(original.equals(decoded), "Visual packet must preserve all school styles and palette fields");
             dev.oculifelis.runicarrays.data.RADataReload.setClientVisuals(decoded);
-            for (var spell : SpellRegistry.REGISTRY) {
+            for (var spell : SpellRegistry.REGISTRY.get()) {
                 if (spell == SpellRegistry.none()) continue;
                 var school = dev.oculifelis.runicarrays.data.RADataReload.schoolOf(spell);
                 if (spell.getSpellResource().toString().equals("wind_spellbooks:wind_blade")) {

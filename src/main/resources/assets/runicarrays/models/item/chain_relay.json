@@ -113,7 +113,7 @@
         }
       },
       "name": "base_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -238,7 +238,7 @@
         }
       },
       "name": "column_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -450,7 +450,7 @@
         }
       },
       "name": "cradle_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -533,7 +533,7 @@
           8
         ]
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -616,7 +616,7 @@
           8
         ]
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -699,7 +699,7 @@
           8
         ]
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -773,7 +773,7 @@
         }
       },
       "name": "pip_n",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -847,7 +847,7 @@
         }
       },
       "name": "pip_s",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -921,7 +921,7 @@
         }
       },
       "name": "pip_w",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -995,7 +995,7 @@
         }
       },
       "name": "pip_e",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false

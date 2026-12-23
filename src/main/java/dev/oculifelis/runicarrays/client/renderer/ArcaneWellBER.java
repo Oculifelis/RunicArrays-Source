@@ -8,12 +8,10 @@ import dev.oculifelis.runicarrays.client.RunicVfx;
 import dev.oculifelis.runicarrays.client.RAPartModels;
 import net.minecraft.client.renderer.Sheets;
 import dev.oculifelis.runicarrays.config.RAConfig;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity> {
@@ -47,7 +45,8 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
 
         // Cyan ribbon from a player channelling their own mana into the well, beads running toward the core.
         int channel = be.getClientChannelEntity();
-        if (channel >= 0 && be.getLevel().getEntity(channel) instanceof net.minecraft.world.entity.Entity who) {
+        net.minecraft.world.entity.Entity who = channel >= 0 ? be.getLevel().getEntity(channel) : null;
+        if (who != null) {
             Vec3 chest = who.getPosition(partialTick).add(0, who.getBbHeight() * 0.62, 0)
                     .subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
             RADataReload.VfxPalette pal = RADataReload.clientPalette();
@@ -71,10 +70,5 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
             }
         }
 
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(ArcaneWellBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(RAConfig.WELL_LINK_RANGE.get() + 2.0);
     }
 }

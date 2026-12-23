@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "runicarrays:ward_mirror",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "chain_relays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "pocket_arrays"
+    }
+  ],
+  "display": {
+    "icon": {
+      "item": "runicarrays:pocket_array"
+    },
+    "title": {
+      "translate": "advancement.runicarrays.pocket_array.title"
+    },
+    "description": {
+      "translate": "advancement.runicarrays.pocket_array.desc"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runicarrays:pocket_array"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runicarrays:chain_relay"
+}

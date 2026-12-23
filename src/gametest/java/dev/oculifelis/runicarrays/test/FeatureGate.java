@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.gametest.framework.GameTestHelper;
 
 /**
@@ -40,6 +42,12 @@ final class FeatureGate {
     static final Predicate<FId> EVERYTHING = id -> !FEATURE_OFF.equals(id);
 
     private FeatureGate() {}
+
+    /** The block entity at a test position, as the type the caller expects. */
+    @SuppressWarnings("unchecked")
+    static <T extends BlockEntity> T blockEntity(GameTestHelper helper, BlockPos pos) {
+        return (T) helper.getBlockEntity(pos);
+    }
 
     /** True when every named group is on. Otherwise marks the test passed and returns false. */
     static boolean need(GameTestHelper helper, RAFeatures... groups) {

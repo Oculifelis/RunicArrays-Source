@@ -11,7 +11,7 @@ order: 1
 
 The Ward Mirror catches spell projectiles that pass through it and sends them out the way it faces. It works on spells from pylons and circles, and on spells cast by hand.
 
-The mirror also turns Ray of Frost, Eldritch Blast and Soulfire Ray. A beam that ends on the mirror is cast again along its aim, with the same lens and mana rules. Other instant rays pass by. Datapacks can add ray spells. Pack rules can disable bounce or split when a projectile carries a spell ID. An unidentified projectile follows its entity-type rule and lens mode.
+The mirror also turns Ray of Frost and Eldritch Blast. A beam that ends on the mirror is cast again along its aim, with the same lens and mana rules. Other instant rays pass by. Datapacks can add ray spells. Pack rules can disable bounce or split when a projectile carries a spell ID. An unidentified projectile follows its entity-type rule and lens mode.
 
 {{image runicarrays:textures/guide/mirror_aim.png 192x80}}
 
@@ -20,7 +20,7 @@ A projectile must cross the mirror. Its exit follows the mirror's aim, so a corn
 ## Aiming
 
 - Click it with an empty hand to turn it 45 degrees.
-- Sneak-click it to tilt it up, level or down.
+- Sneak-click it with both hands empty to tilt it up, level or down.
 - Hold the [Attuning Wand](runicarrays:attuning_wand) to see where it aims.
 
 ## Mana

@@ -18,11 +18,10 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -45,8 +44,8 @@ public class MirrorSafetyTests {
         if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS)) return;
         BlockPos pMirror = new BlockPos(2, 2, 2);
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
+        Player player = helper.makeMockPlayer();
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RAItems.SPLIT_LENS.get(), 2));
         helper.useBlock(pMirror, player);
@@ -85,7 +84,7 @@ public class MirrorSafetyTests {
         if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS)) return;
         BlockPos pMirror = new BlockPos(2, 2, 2);
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
         mirror.swapLens(new ItemStack(RAItems.OVERCHARGE_LENS.get()));
         helper.destroyBlock(pMirror);
         helper.assertItemEntityPresent(RAItems.OVERCHARGE_LENS.get(), pMirror, 2.0);
@@ -97,10 +96,10 @@ public class MirrorSafetyTests {
         if (!FeatureGate.need(helper, RAFeatures.WARD_MIRRORS)) return;
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
         ServerLevel sl = helper.getLevel();
         Vec3 c = Vec3.atCenterOf(helper.absolutePos(pMirror));
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player player = helper.makeMockPlayer();
 
         if (!mirror.interceptProjectile(sl, shotAt(sl, c, player))) {
             helper.fail("Unlinked mirror should bounce a player's hand cast for free");
@@ -128,12 +127,12 @@ public class MirrorSafetyTests {
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
         mirror.setLinkedWellPos(helper.absolutePos(pWell));
         ServerLevel sl = helper.getLevel();
         Vec3 c = Vec3.atCenterOf(helper.absolutePos(pMirror));
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player player = helper.makeMockPlayer();
 
         if (mirror.interceptProjectile(sl, shotAt(sl, c, player))) {
             helper.fail("A mirror linked to an empty well must not bounce a hand cast for free");
@@ -158,8 +157,8 @@ public class MirrorSafetyTests {
         BlockPos pMirror = new BlockPos(5, 2, 5);
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
         well.addMana(500f);
         mirror.setLinkedWellPos(helper.absolutePos(pWell));
         mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
@@ -198,9 +197,9 @@ public class MirrorSafetyTests {
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void arrayShotsSpareOwnersPets(GameTestHelper helper) {
         ServerLevel sl = helper.getLevel();
-        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        Player owner = helper.makeMockPlayer();
         Wolf wolf = helper.spawn(EntityType.WOLF, new BlockPos(2, 2, 2));
-        wolf.setTame(true, false);
+        wolf.setTame(true);
         wolf.setOwnerUUID(owner.getUUID());
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
 

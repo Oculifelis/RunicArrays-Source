@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "runicarrays:attuning_wand"
+    },
+    "title": {
+      "translate": "advancement.runicarrays.root.title"
+    },
+    "description": {
+      "translate": "advancement.runicarrays.root.desc"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "background": "runicarrays:textures/block/spell_pylon/body.png"
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runicarrays:attuning_wand"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@ import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.data.RADataReload;
 import io.redspace.ironsspellbooks.api.events.SpellOnCastEvent;
+import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.util.RaycastBuilder;
@@ -30,7 +31,12 @@ public final class MirrorBeams {
         if (id == null) return;
         AbstractSpell spell = SpellRegistry.getSpell(id);
         if (spell == null || spell == SpellRegistry.none()) return;
-        trace(sl, event.getEntity(), spell, event.getSpellLevel(), event.getEntity().getUUID(), true, 0, 1.0);
+        trace(sl, event.getEntity(), spell, event.getSpellLevel(), event.getEntity().getUUID(), true, 0, powerOf(event.getEntity(), spell));
+    }
+
+    /** What the player's gear and effects multiply this spell by. The mirror's own caster has none, so it is handed on. */
+    private static double powerOf(LivingEntity player, AbstractSpell spell) {
+        return player.getAttributeValue(AttributeRegistry.SPELL_POWER.get()) * spell.getSchoolType().getPowerFor(player);
     }
 
     /** A cast by a pylon, circle, pocket array or an earlier mirror. */

@@ -1,0 +1,41 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "arcane_wells"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    }
+  ],
+  "display": {
+    "icon": {
+      "item": "runicarrays:spell_pylon"
+    },
+    "title": {
+      "translate": "advancement.runicarrays.spell_pylon.title"
+    },
+    "description": {
+      "translate": "advancement.runicarrays.spell_pylon.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runicarrays:spell_pylon"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runicarrays:arcane_well"
+}

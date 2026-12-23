@@ -17,11 +17,12 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -32,8 +33,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.server.packs.PackResources;
-import net.neoforged.neoforge.common.conditions.ConditionalOps;
-import net.neoforged.neoforge.common.conditions.ICondition;
+import net.minecraftforge.common.crafting.CraftingHelper;
+import net.minecraftforge.common.crafting.conditions.ICondition;
 
 public final class RADataReload {
     /**
@@ -97,7 +98,7 @@ public final class RADataReload {
     }
 
     private static void school(String id, int primary, int secondary, int core, float spin, float scale) {
-        SCHOOL_STYLE_MAP.put(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", id),
+        SCHOOL_STYLE_MAP.put(new ResourceLocation("irons_spellbooks", id),
                 new SchoolStyle(RunicArraysMod.id("textures/vfx/circle_" + id + ".png"), DEFAULT_CORE, primary, secondary, spin, scale, 0xFFFFFF, core));
     }
 
@@ -115,9 +116,9 @@ public final class RADataReload {
 
     private static void seedSpellBehaviors() {
         // Default blacklisted teleport/UI spells
-        SPELL_BEHAVIOR_MAP.put(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "recall"),
+        SPELL_BEHAVIOR_MAP.put(new ResourceLocation("irons_spellbooks", "recall"),
                 new SpellBehavior(1f, 1f, 0f, false, false, false, true));
-        SPELL_BEHAVIOR_MAP.put(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "portal"),
+        SPELL_BEHAVIOR_MAP.put(new ResourceLocation("irons_spellbooks", "portal"),
                 new SpellBehavior(1f, 1f, 0f, false, false, false, true));
     }
 
@@ -138,17 +139,17 @@ public final class RADataReload {
 
     private static void fuel(String item, @org.jetbrains.annotations.Nullable String potion, int mana) {
         WELL_FUEL_MAP.put(potion == null ? item : item + "|" + potion,
-                new WellFuel(mana, potion == null ? null : ResourceLocation.withDefaultNamespace("glass_bottle")));
+                new WellFuel(mana, potion == null ? null : new ResourceLocation("glass_bottle")));
     }
 
     private static void seedWellTrickle() {
-        WELL_TRICKLE_MAP.put(ResourceLocation.withDefaultNamespace("crying_obsidian"), 2.0f);
+        WELL_TRICKLE_MAP.put(new ResourceLocation("crying_obsidian"), 2.0f);
     }
 
     private static void seedMirrorBeams() {
-        MIRROR_BEAM_MAP.put(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "ray_of_frost"), 30.0f);
-        MIRROR_BEAM_MAP.put(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "eldritch_blast"), 30.0f);
-        MIRROR_BEAM_MAP.put(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "soulfire_ray"), 30.0f);
+        MIRROR_BEAM_MAP.put(new ResourceLocation("irons_spellbooks", "ray_of_frost"), 30.0f);
+        MIRROR_BEAM_MAP.put(new ResourceLocation("irons_spellbooks", "eldritch_blast"), 30.0f);
+        MIRROR_BEAM_MAP.put(new ResourceLocation("irons_spellbooks", "soulfire_ray"), 30.0f);
     }
 
     public static final SimpleJsonResourceReloadListener SCHOOL_STYLES = new SimpleJsonResourceReloadListener(GSON, "runicarrays/school_styles") {
@@ -156,13 +157,13 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             SCHOOL_STYLE_MAP.clear();
             seedSchoolStyles();
-            for (var entry : packOrder(objects, manager, "runicarrays/school_styles", makeConditionalOps())) {
+            for (var entry : packOrder(objects, manager, "runicarrays/school_styles")) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "school_style");
                     if (!modConditionsMet(obj)) continue;   // style for an optional mod's school that is not installed
-                    ResourceLocation school = ResourceLocation.parse(GsonHelper.getAsString(obj, "school"));
-                    ResourceLocation tex = ResourceLocation.parse(GsonHelper.getAsString(obj, "texture", "runicarrays:textures/vfx/circle_universal.png"));
-                    ResourceLocation core = ResourceLocation.parse(GsonHelper.getAsString(obj, "core_texture", DEFAULT_CORE.toString()));
+                    ResourceLocation school = new ResourceLocation(GsonHelper.getAsString(obj, "school"));
+                    ResourceLocation tex = new ResourceLocation(GsonHelper.getAsString(obj, "texture", "runicarrays:textures/vfx/circle_universal.png"));
+                    ResourceLocation core = new ResourceLocation(GsonHelper.getAsString(obj, "core_texture", DEFAULT_CORE.toString()));
                     int c1 = parseHex(GsonHelper.getAsString(obj, "primary_color", "#FFFFFF"), 0xFFFFFF);
                     int c2 = parseHex(GsonHelper.getAsString(obj, "secondary_color", "#E6F4FF"), c1);
                     float spin = GsonHelper.getAsFloat(obj, "spin_speed", 1.0f);
@@ -182,10 +183,10 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             SPELL_BEHAVIOR_MAP.clear();
             seedSpellBehaviors();
-            for (var entry : packOrder(objects, manager, "runicarrays/spell_behavior", makeConditionalOps())) {
+            for (var entry : packOrder(objects, manager, "runicarrays/spell_behavior")) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "spell_behavior");
-                    ResourceLocation spell = ResourceLocation.parse(GsonHelper.getAsString(obj, "spell"));
+                    ResourceLocation spell = new ResourceLocation(GsonHelper.getAsString(obj, "spell"));
                     SPELL_BEHAVIOR_MAP.put(spell, new SpellBehavior(
                             Math.max(0f, GsonHelper.getAsFloat(obj, "mana_multiplier", 1.0f)),
                             Math.max(0f, GsonHelper.getAsFloat(obj, "cooldown_multiplier", 1.0f)),
@@ -207,14 +208,14 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             WELL_FUEL_MAP.clear();
             seedWellFuels();
-            for (var entry : packOrder(objects, manager, "runicarrays/well_fuels", makeConditionalOps())) {
+            for (var entry : packOrder(objects, manager, "runicarrays/well_fuels")) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "well_fuel");
                     if (!modConditionsMet(obj)) continue;
-                    ResourceLocation item = ResourceLocation.parse(GsonHelper.getAsString(obj, "item"));
-                    String potion = obj.has("potion") ? ResourceLocation.parse(GsonHelper.getAsString(obj, "potion")).toString() : null;
+                    ResourceLocation item = new ResourceLocation(GsonHelper.getAsString(obj, "item"));
+                    String potion = obj.has("potion") ? new ResourceLocation(GsonHelper.getAsString(obj, "potion")).toString() : null;
                     int mana = GsonHelper.getAsInt(obj, "mana", 100);
-                    ResourceLocation remainder = obj.has("remainder") ? ResourceLocation.parse(GsonHelper.getAsString(obj, "remainder")) : null;
+                    ResourceLocation remainder = obj.has("remainder") ? new ResourceLocation(GsonHelper.getAsString(obj, "remainder")) : null;
                     String key = potion == null ? item.toString() : item + "|" + potion;
                     if (mana <= 0) WELL_FUEL_MAP.remove(key);
                     else WELL_FUEL_MAP.put(key, new WellFuel(mana, remainder));
@@ -231,11 +232,11 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             WELL_TRICKLE_MAP.clear();
             seedWellTrickle();
-            for (var entry : packOrder(objects, manager, "runicarrays/well_trickle", makeConditionalOps())) {
+            for (var entry : packOrder(objects, manager, "runicarrays/well_trickle")) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "well_trickle");
                     if (!modConditionsMet(obj)) continue;
-                    ResourceLocation block = ResourceLocation.parse(GsonHelper.getAsString(obj, "block"));
+                    ResourceLocation block = new ResourceLocation(GsonHelper.getAsString(obj, "block"));
                     float mana = GsonHelper.getAsFloat(obj, "mana_per_second", 2.0f);
                     if (mana <= 0f) WELL_TRICKLE_MAP.remove(block);
                     else WELL_TRICKLE_MAP.put(block, mana);
@@ -252,11 +253,11 @@ public final class RADataReload {
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             MIRROR_BEAM_MAP.clear();
             seedMirrorBeams();
-            for (var entry : packOrder(objects, manager, "runicarrays/mirror_beams", makeConditionalOps())) {
+            for (var entry : packOrder(objects, manager, "runicarrays/mirror_beams")) {
                 try {
                     JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "mirror_beam");
                     if (!modConditionsMet(obj)) continue;
-                    ResourceLocation spell = ResourceLocation.parse(GsonHelper.getAsString(obj, "spell"));
+                    ResourceLocation spell = new ResourceLocation(GsonHelper.getAsString(obj, "spell"));
                     float range = GsonHelper.getAsFloat(obj, "range", 30.0f);
                     if (range <= 0f) MIRROR_BEAM_MAP.remove(spell);
                     else MIRROR_BEAM_MAP.put(spell, range);
@@ -271,7 +272,7 @@ public final class RADataReload {
         @Override
         protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
             VfxPalette p = VfxPalette.DEFAULT;
-            for (var entry : packOrder(objects, manager, "runicarrays/vfx_palette", makeConditionalOps())) {   // later files override only the fields they set
+            for (var entry : packOrder(objects, manager, "runicarrays/vfx_palette")) {   // later files override only the fields they set
                 try {
                     JsonObject o = GsonHelper.convertToJsonObject(entry.getValue(), "vfx_palette");
                     p = new VfxPalette(
@@ -293,12 +294,11 @@ public final class RADataReload {
 
     /**
      * The entries of one reload in pack order (lowest priority first), so a later datapack's file wins over the
-     * shipped one even under its own file name. Files whose "neoforge:conditions" are false are left out; every
-     * NeoForge condition type works, nested and inverted ones included.
+     * shipped one even under its own file name. Files whose "conditions" are false are left out; every
+     * Forge condition type works, nested and inverted ones included.
      */
     static List<Map.Entry<ResourceLocation, JsonElement>> packOrder(Map<ResourceLocation, JsonElement> objects,
-                                                                    ResourceManager manager, String directory,
-                                                                    ConditionalOps<JsonElement> ops) {
+                                                                    ResourceManager manager, String directory) {
         List<String> packs = manager.listPacks().map(PackResources::packId).toList();
         Map<ResourceLocation, Integer> rank = new HashMap<>();
         for (ResourceLocation id : objects.keySet()) {
@@ -307,19 +307,27 @@ public final class RADataReload {
         }
         List<Map.Entry<ResourceLocation, JsonElement>> out = new ArrayList<>();
         for (var entry : objects.entrySet()) {
-            if (conditionsMet(ops, entry.getValue())) out.add(entry);
+            if (conditionsMet(entry.getValue())) out.add(entry);
         }
         out.sort(Comparator.comparingInt((Map.Entry<ResourceLocation, JsonElement> e) -> rank.getOrDefault(e.getKey(), -1))
                 .thenComparing(e -> e.getKey().toString()));
         return out;
     }
 
-    private static boolean conditionsMet(ConditionalOps<JsonElement> ops, JsonElement element) {
+    /** Tag and mod checks for the running reload; set by the mod when the server builds its listeners. */
+    private static ICondition.IContext conditionContext = ICondition.IContext.EMPTY;
+
+    public static void setConditionContext(ICondition.IContext context) {
+        conditionContext = context;
+    }
+
+    private static boolean conditionsMet(JsonElement element) {
+        if (!element.isJsonObject()) return true;
         try {
-            return ICondition.conditionsMatched(ops, element);
+            return CraftingHelper.processConditions(element.getAsJsonObject(), "conditions", conditionContext);
         } catch (RuntimeException e) {
             // A condition type this side does not know: fall back to the plain mod-loaded check.
-            return !element.isJsonObject() || modConditionsMet(element.getAsJsonObject());
+            return modConditionsMet(element.getAsJsonObject());
         }
     }
 
@@ -346,15 +354,15 @@ public final class RADataReload {
     }
 
     /**
-     * Honours "neoforge:mod_loaded" entries in a "neoforge:conditions" array. NeoForge normally strips such files before
-     * apply(); this keeps an optional school's style out of the map even if one slips through.
+     * Honours "forge:mod_loaded" entries in a "conditions" array, so an optional school's style stays out of the map
+     * even when another condition in the file could not be read.
      */
     static boolean modConditionsMet(JsonObject obj) {
-        if (!obj.has("neoforge:conditions") || !obj.get("neoforge:conditions").isJsonArray()) return true;
-        for (JsonElement el : obj.getAsJsonArray("neoforge:conditions")) {
+        if (!obj.has("conditions") || !obj.get("conditions").isJsonArray()) return true;
+        for (JsonElement el : obj.getAsJsonArray("conditions")) {
             if (!el.isJsonObject()) continue;
             JsonObject c = el.getAsJsonObject();
-            if ("neoforge:mod_loaded".equals(GsonHelper.getAsString(c, "type", ""))
+            if ("forge:mod_loaded".equals(GsonHelper.getAsString(c, "type", ""))
                     && !ModList.get().isLoaded(GsonHelper.getAsString(c, "modid", ""))) return false;
         }
         return true;
@@ -378,9 +386,9 @@ public final class RADataReload {
     private static String fuelKey(ItemStack stack) {
         if (stack.isEmpty()) return null;
         String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
-        if (contents != null && contents.potion().isPresent()) {
-            var key = contents.potion().get().unwrapKey();
+        Potion potion = PotionUtils.getPotion(stack);
+        if (potion != Potions.EMPTY) {
+            var key = BuiltInRegistries.POTION.getResourceKey(potion);
             if (key.isPresent()) return item + "|" + key.get().location();
         }
         return item;
@@ -396,7 +404,7 @@ public final class RADataReload {
         var declared = spell.getDefaultConfig().schoolResource;
         if (school != SpellConfigParameter.SCHOOL.defaultValue().get() || declared == null || declared.equals(school.getId())) return school;
         var original = SpellConfigManager.getSpellDefaultConfigValue(spell, SpellConfigParameter.SCHOOL);
-        if (original == school && SchoolRegistry.REGISTRY.containsKey(declared)) return SchoolRegistry.getSchool(declared);
+        if (original == school && SchoolRegistry.REGISTRY.get().containsKey(declared)) return SchoolRegistry.getSchool(declared);
         return school;
     }
 
@@ -423,9 +431,9 @@ public final class RADataReload {
     public static WellFuel getWellFuel(ItemStack stack) {
         if (stack.isEmpty()) return null;
         String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
-        if (contents != null && contents.potion().isPresent()) {
-            var key = contents.potion().get().unwrapKey();
+        Potion potion = PotionUtils.getPotion(stack);
+        if (potion != Potions.EMPTY) {
+            var key = BuiltInRegistries.POTION.getResourceKey(potion);
             if (key.isPresent()) {
                 WellFuel byPotion = WELL_FUEL_MAP.get(item + "|" + key.get().location());
                 if (byPotion != null) return byPotion;

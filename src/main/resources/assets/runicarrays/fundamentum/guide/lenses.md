@@ -15,7 +15,7 @@ Click a [Ward Mirror](runicarrays:ward_mirror) with a lens to set its mode. The 
 
 Aim the mirror first. Redirect steers one shot. Split covers a fan. Overcharge concentrates power along the same line.
 
-- The Redirect Focus Lens (cyan) bounces the spell along the mirror's aim. This is the mirror's normal mode.
+- The Redirect Focus Lens (cyan) bounces the spell along the mirror's aim. A mirror with no lens already does this, so this lens is only needed to take another one out.
 - The Split Focus Lens (gold) splits one projectile into 3, fanned 18 degrees apart. Each deals 60% of the damage.
 - The Overcharge Focus Lens (magenta) makes the projectile 1.35 times faster and deal 1.4 times the damage.
 

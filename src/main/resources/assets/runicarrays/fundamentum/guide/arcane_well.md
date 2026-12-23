@@ -15,7 +15,7 @@ The Arcane Well holds mana for every caster linked to it. It stores 2000 mana by
 
 - Click it with Arcane Essence for 150 mana each, or with ink for 250 to 2000.
 - Click it with an Instant Mana potion for 200 to 700. The empty bottle comes back.
-- Sneak-clicking it with an empty hand pours up to 50 of the player's own mana in. A cyan ribbon runs from the player to the crystal while mana flows.
+- Sneak-clicking it with both hands empty pours up to 50 of the player's own mana in. A cyan ribbon runs from the player to the crystal while mana flows.
 - The player who placed the well can sneak within 3 blocks of it to pour mana in a little at a time.
 - Set it on Crying Obsidian and it gains 2 mana every second on its own.
 

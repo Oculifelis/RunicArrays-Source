@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "runicarrays:arcane_well",
+      "required": false
+    }
+  ]
+}

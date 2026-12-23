@@ -8,6 +8,7 @@ import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
 import dev.oculifelis.runicarrays.network.RANetwork;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import dev.oculifelis.runicarrays.registry.RAEntities;
+import io.redspace.ironsspellbooks.api.item.IScroll;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
@@ -16,9 +17,8 @@ import io.redspace.ironsspellbooks.api.spells.SpellSlot;
 import io.redspace.ironsspellbooks.item.SpellBook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import dev.oculifelis.runicarrays.data.PosTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -37,7 +37,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -112,8 +111,10 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             AABB box = new AABB(pos).inflate(inflate);
             List<LivingEntity> found = sl.getEntitiesOfClass(LivingEntity.class, box, entity -> {
                 if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArrayCasterEntity) return false;
-                if (entity instanceof Enemy) return be.triggerMode != TriggerMode.PROXIMITY_PLAYER;
+                if (entity instanceof Enemy) return be.triggerMode != TriggerMode.PROXIMITY_PLAYER
+                        && (be.ownerUuid == null || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity));   // the owner's own summons
                 if (!(entity instanceof Player) || be.triggerMode == TriggerMode.PROXIMITY_HOSTILE) return false;
+                if (be.ownerUuid != null && ArrayCasterEntity.pvpForbids(sl, be.ownerUuid, entity)) return false;   // nothing it casts may touch them
                 return RAConfig.ALLOW_FRIENDLY_FIRE.get() || be.ownerUuid == null
                         || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity);
             });
@@ -166,8 +167,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         cooldownTicks = Math.max(10, (int) (baseCd * RAConfig.COOLDOWN_MULTIPLIER.get() * beh.cooldownMultiplier()));
 
         var style = RADataReload.getSchoolStyle(RADataReload.schoolOf(spell));
-        PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
-                new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
+        RANetwork.sendToTracking(sl, worldPosition, new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
 
         if (chainTargetPos != null && remainingDepth > 0 && sl.isLoaded(chainTargetPos)) {
             if (sl.getBlockEntity(chainTargetPos) instanceof IChainTriggerable next) {
@@ -190,16 +190,16 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         if (level == null) return false;
         // The client claims the click only when the server will act on it, so placing blocks against
         // this block or using other items on it still works without a client/server mismatch.
-        if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        if (!acts) return false;
+        ISpellContainer spells = ArraySpells.spellsOn(held);
+        boolean acts = (sneaking && held.isEmpty()) || spells != null;
+        if (level.isClientSide || !acts) return acts;
         if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
         // Only a click that changes the block claims one with no owner yet
         if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
 
         // Copy from a spellbook, like the pylon: the book stays in the hand, each click takes its next active spell
-        if (held.getItem() instanceof SpellBook && ISpellContainer.isSpellContainer(held)) {
-            List<SpellSlot> slots = ISpellContainer.get(held).getActiveSpells();
+        if (spells != null && held.getItem() instanceof SpellBook) {
+            List<SpellSlot> slots = spells.getActiveSpells();
             if (!slots.isEmpty()) {
                 SpellSlot slot = slots.get(bookSlotCursor % slots.size());
                 bookSlotCursor = (bookSlotCursor + 1) % slots.size();
@@ -221,8 +221,8 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             }
         }
 
-        if (!held.isEmpty() && ISpellContainer.isSpellContainer(held)) {
-            SpellData data = ISpellContainer.get(held).getSpellAtIndex(0);
+        if (spells != null && held.getItem() instanceof IScroll) {
+            SpellData data = spells.getSpellAtIndex(0);
             if (data != null && data != SpellData.EMPTY && data.getSpell() != SpellRegistry.none()) {
                 if (!ArraySpells.accepts(data.getSpell(), false)) {
                     player.displayClientMessage(Component.translatable("message.runicarrays.unsupported"), true);
@@ -301,27 +301,27 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("Cooldown", cooldownTicks);
         tag.putBoolean("Powered", lastRedstone);
         tag.putBoolean("PendingPulse", pendingPulse);
-        if (!storedScroll.isEmpty()) tag.put("StoredScroll", storedScroll.save(registries));
+        if (!storedScroll.isEmpty()) tag.put("StoredScroll", storedScroll.save(new CompoundTag()));
         if (spellId != null) tag.putString("SpellId", spellId.toString());
         tag.putInt("SpellLevel", spellLevel);
         tag.putString("TriggerMode", triggerMode.name());
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
-        if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
-        if (chainTargetPos != null) tag.put("ChainPos", NbtUtils.writeBlockPos(chainTargetPos));
+        if (linkedWellPos != null) tag.put("WellPos", PosTag.write(linkedWellPos));
+        if (chainTargetPos != null) tag.put("ChainPos", PosTag.write(chainTargetPos));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         cooldownTicks = Math.max(0, tag.getInt("Cooldown"));
         lastRedstone = tag.getBoolean("Powered");
         pendingPulse = tag.getBoolean("PendingPulse");
-        storedScroll = tag.contains("StoredScroll") ? ItemStack.parseOptional(registries, tag.getCompound("StoredScroll")) : ItemStack.EMPTY;
+        storedScroll = tag.contains("StoredScroll") ? ItemStack.of(tag.getCompound("StoredScroll")) : ItemStack.EMPTY;
         spellId = tag.contains("SpellId") ? ResourceLocation.tryParse(tag.getString("SpellId")) : null;
         spellLevel = Math.max(1, tag.getInt("SpellLevel"));
         try {
@@ -330,14 +330,14 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             triggerMode = TriggerMode.STEP;
         }
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        linkedWellPos = tag.contains("WellPos") ? NbtUtils.readBlockPos(tag, "WellPos").orElse(null) : null;
-        chainTargetPos = tag.contains("ChainPos") ? NbtUtils.readBlockPos(tag, "ChainPos").orElse(null) : null;
+        linkedWellPos = PosTag.read(tag, "WellPos");
+        chainTargetPos = PosTag.read(tag, "ChainPos");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 
@@ -345,5 +345,10 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     @Nullable
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(2.0);
     }
 }

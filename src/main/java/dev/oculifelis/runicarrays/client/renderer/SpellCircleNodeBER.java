@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.world.phys.AABB;
 
 public class SpellCircleNodeBER implements BlockEntityRenderer<SpellCircleNodeBlockEntity> {
     public SpellCircleNodeBER(BlockEntityRendererProvider.Context ctx) {}
@@ -57,10 +56,5 @@ public class SpellCircleNodeBER implements BlockEntityRenderer<SpellCircleNodeBl
             RunicVfx.drawMagicCircle(pose, buf, style, 0.55f * style.ringScale(), time, bloom, opacity);
         }
         pose.popPose();
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(SpellCircleNodeBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(2.0);
     }
 }

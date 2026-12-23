@@ -1,17 +1,17 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
     id 'idea'
 }
 
-version = "${mod_version}+${minecraft_version}-neoforge"
+version = "${mod_version}+${minecraft_version}-forge"
 group = mod_group_id
 
 base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
     mavenCentral()
@@ -32,30 +32,23 @@ repositories {
 
 sourceSets {
     gametest {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.runtimeClasspath
     }
 }
 
 dependencies {
-    compileOnly 'maven.modrinth:jade:15.10.6+neoforge'
-    implementation "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
-    implementation "io.redspace:irons_spellbooks:1.21.1-3.16.4"
-    implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3"
-    implementation "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1"
-    runtimeOnly    "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
-    runtimeOnly    "io.redspace:irons_lib:1.21.1-2.4.0"
-
-    gametestImplementation "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
-    gametestImplementation "io.redspace:irons_spellbooks:1.21.1-3.16.4"
-    gametestImplementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3"
-    gametestImplementation "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1"
-    gametestRuntimeOnly    "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
-    gametestRuntimeOnly    "io.redspace:irons_lib:1.21.1-2.4.0"
+    modCompileOnly "maven.modrinth:jade:${jade_version}"
+    modImplementation "com.fundamentum:fundamentum-forge:${fundamentum_version}"
+    modImplementation "io.redspace:irons_spellbooks:${irons_spellbooks_version}"
+    modImplementation "software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}"
+    modImplementation "top.theillusivec4.curios:curios-forge:${curios_version}"
+    modRuntimeOnly    "dev.kosmx.player-anim:player-animation-lib-forge:${player_anim_version}"
+    modRuntimeOnly    "io.redspace:irons_lib:${irons_lib_version}"
 }
 
-neoForge {
-    version = project.neo_version
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
     parchment {
         mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
@@ -64,8 +57,8 @@ neoForge {
         client {
             client()
             gameDirectory = project.file('run/client')
-            systemProperty 'neoforge.enableGameTest', 'true'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test'
+            systemProperty 'forge.enableGameTest', 'true'
+            systemProperty 'forge.enabledGameTestNamespaces', 'runicarrays_test'
         }
         server {
             server()
@@ -75,7 +68,7 @@ neoForge {
             type = "gameTestServer"
             gameDirectory = project.file('run-gametest')
             jvmArgument '-XX:ActiveProcessorCount=4'
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
+            systemProperty 'forge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
         }
         // Boot check with every feature group switched off: only the switch tests run.
         // -PoffGroups=spellPylons,wardMirrors switches off just those groups and runs every test instead.
@@ -84,15 +77,18 @@ neoForge {
             gameDirectory = project.file('run-gametest-off')
             jvmArgument '-XX:ActiveProcessorCount=4'
             if (findProperty('offGroups')) {
-                systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
+                systemProperty 'forge.enabledGameTestNamespaces', 'runicarrays_test,runicarrays_cfg'
             } else {
-                systemProperty 'neoforge.enabledGameTestNamespaces', 'runicarrays_cfg'
+                systemProperty 'forge.enabledGameTestNamespaces', 'runicarrays_cfg'
                 systemProperty 'runicarrays.expectAllOff', 'true'
             }
         }
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
             jvmArgument '-Xmx3G'
+            // Iron's Spells, Curios and Fundamentum ship mixins with SRG refmaps
+            systemProperty 'mixin.env.remapRefMap', 'true'
+            systemProperty 'mixin.env.refMapRemappingFile', file('build/moddev/artifacts/intermediateToNamed.srg').absolutePath
         }
     }
     mods {
@@ -105,10 +101,9 @@ neoForge {
     }
 }
 
-neoForge.addModdingDependenciesTo(sourceSets.gametest)
-neoForge.runs.client.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
-neoForge.runs.gameTestServer.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
-neoForge.runs.gameTestServerOff.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
+legacyForge.runs.client.loadedMods = [legacyForge.mods.runicarrays, legacyForge.mods.runicarrays_test]
+legacyForge.runs.gameTestServer.loadedMods = [legacyForge.mods.runicarrays, legacyForge.mods.runicarrays_test]
+legacyForge.runs.gameTestServerOff.loadedMods = [legacyForge.mods.runicarrays, legacyForge.mods.runicarrays_test]
 
 // Writes a runicarrays-common.toml into the off run before it starts: every switch off, or only the -PoffGroups ones.
 var writeFeaturesOffConfig = tasks.register("writeFeaturesOffConfig") {
@@ -138,8 +133,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
+            forge_version            : forge_version,
+            forge_version_range      : forge_version_range,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
@@ -155,10 +150,11 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     into "build/modMetadata"
 }
 sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-removal'
 }
 
 tasks.named('jar', Jar).configure {
@@ -189,4 +185,14 @@ tasks.register('themePacks') {
     group = 'distribution'
     description = 'Build the optional finishes as individual Minecraft resource packs.'
     dependsOn(themeArchives)
+}
+
+// Prints the compile classpath, for type checks without a full build.
+tasks.register('printClasspath') {
+    def cp = sourceSets.gametest.compileClasspath
+    def out = layout.buildDirectory.file('compile-classpath.txt')
+    doLast {
+        out.get().asFile.parentFile.mkdirs()
+        out.get().asFile.text = cp.files.collect { it.absolutePath }.join(File.pathSeparator)
+    }
 }

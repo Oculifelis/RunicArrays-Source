@@ -112,7 +112,7 @@
         }
       },
       "name": "plinth_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -306,7 +306,7 @@
         }
       },
       "name": "tier1_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -413,7 +413,7 @@
         }
       },
       "name": "tier_step_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -538,7 +538,7 @@
         }
       },
       "name": "tier2_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -714,7 +714,7 @@
         }
       },
       "name": "crystal_socket_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -797,7 +797,7 @@
           8
         ]
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -880,7 +880,7 @@
           8
         ]
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -963,7 +963,7 @@
           8
         ]
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false

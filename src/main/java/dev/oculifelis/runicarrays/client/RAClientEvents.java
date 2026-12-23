@@ -25,27 +25,27 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.common.MinecraftForge;
 
-@EventBusSubscriber(modid = RunicArraysMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = RunicArraysMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RAClientEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // switched-off feature groups have no block entity type, so their renderers are skipped
-        if (RABlockEntities.SPELL_PYLON.isBound()) event.registerBlockEntityRenderer(RABlockEntities.SPELL_PYLON.get(), SpellPylonBER::new);
-        if (RABlockEntities.SPELL_CIRCLE_NODE.isBound()) event.registerBlockEntityRenderer(RABlockEntities.SPELL_CIRCLE_NODE.get(), SpellCircleNodeBER::new);
-        if (RABlockEntities.WARD_MIRROR.isBound()) event.registerBlockEntityRenderer(RABlockEntities.WARD_MIRROR.get(), WardMirrorBER::new);
-        if (RABlockEntities.ARCANE_WELL.isBound()) event.registerBlockEntityRenderer(RABlockEntities.ARCANE_WELL.get(), ArcaneWellBER::new);
-        if (RABlockEntities.CHAIN_RELAY.isBound()) event.registerBlockEntityRenderer(RABlockEntities.CHAIN_RELAY.get(), ChainRelayBER::new);
-        if (RABlockEntities.POCKET_ARRAY_MARKER.isBound()) event.registerBlockEntityRenderer(RABlockEntities.POCKET_ARRAY_MARKER.get(), PocketArrayMarkerBER::new);
+        if (RABlockEntities.SPELL_PYLON.isPresent()) event.registerBlockEntityRenderer(RABlockEntities.SPELL_PYLON.get(), SpellPylonBER::new);
+        if (RABlockEntities.SPELL_CIRCLE_NODE.isPresent()) event.registerBlockEntityRenderer(RABlockEntities.SPELL_CIRCLE_NODE.get(), SpellCircleNodeBER::new);
+        if (RABlockEntities.WARD_MIRROR.isPresent()) event.registerBlockEntityRenderer(RABlockEntities.WARD_MIRROR.get(), WardMirrorBER::new);
+        if (RABlockEntities.ARCANE_WELL.isPresent()) event.registerBlockEntityRenderer(RABlockEntities.ARCANE_WELL.get(), ArcaneWellBER::new);
+        if (RABlockEntities.CHAIN_RELAY.isPresent()) event.registerBlockEntityRenderer(RABlockEntities.CHAIN_RELAY.get(), ChainRelayBER::new);
+        if (RABlockEntities.POCKET_ARRAY_MARKER.isPresent()) event.registerBlockEntityRenderer(RABlockEntities.POCKET_ARRAY_MARKER.get(), PocketArrayMarkerBER::new);
         event.registerEntityRenderer(RAEntities.ARRAY_CASTER.get(), NoopRenderer::new);
-        NeoForge.EVENT_BUS.addListener(RAClientEvents::onRenderWorldLast);
+        MinecraftForge.EVENT_BUS.addListener(RAClientEvents::onRenderWorldLast);
     }
 
     @SubscribeEvent
@@ -69,12 +69,12 @@ public final class RAClientEvents {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buf.getBuffer(RenderType.lines());
 
-        BlockPos bound = held.get(RADataComponents.BOUND_POS);
-        if (bound != null && mc.level.dimension().location().equals(held.get(RADataComponents.BOUND_DIMENSION))) {
+        BlockPos bound = RADataComponents.BOUND_POS.get(held);
+        if (bound != null && mc.level.dimension().location().equals(RADataComponents.BOUND_DIMENSION.get(held))) {
             Vec3 from = Vec3.atCenterOf(bound).subtract(cam);
             Vec3 to = (mc.hitResult instanceof BlockHitResult bhr)
                     ? Vec3.atCenterOf(bhr.getBlockPos()).subtract(cam)
-                    : player.getEyePosition(event.getPartialTick().getGameTimeDeltaPartialTick(true))
+                    : player.getEyePosition(event.getPartialTick())
                     .add(player.getLookAngle().scale(8.0)).subtract(cam);
             int c = RADataReload.clientPalette().manaTether();
             RunicVfx.drawLine(pose, lines, from, to, RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c), RADataReload.VfxPalette.b(c), 0.92f);

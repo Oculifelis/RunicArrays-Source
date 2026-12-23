@@ -1,0 +1,33 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "ward_mirrors"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_essence": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:arcane_essence"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_essence"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "runicarrays:redirect_lens"
+    ]
+  }
+}

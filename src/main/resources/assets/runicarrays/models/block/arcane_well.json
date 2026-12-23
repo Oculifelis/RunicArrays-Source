@@ -200,7 +200,7 @@
         }
       },
       "name": "stem_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -412,7 +412,7 @@
         }
       },
       "name": "rim_n_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -555,7 +555,7 @@
         }
       },
       "name": "rim_s_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -680,7 +680,7 @@
         }
       },
       "name": "rim_w_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -805,7 +805,7 @@
         }
       },
       "name": "rim_e_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -1110,7 +1110,7 @@
         }
       },
       "name": "mana_pool",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false

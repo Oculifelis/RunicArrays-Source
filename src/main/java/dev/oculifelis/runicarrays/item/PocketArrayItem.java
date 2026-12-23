@@ -1,6 +1,9 @@
 package dev.oculifelis.runicarrays.item;
 
+import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 import dev.oculifelis.runicarrays.data.ArraySpells;
+import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,8 +40,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import io.redspace.ironsspellbooks.setup.PacketDistributor;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
 import java.util.List;
 
@@ -96,7 +99,7 @@ public class PocketArrayItem extends Item {
                     if (!entries.isEmpty()) {
                         CompoundTag bp = new CompoundTag();
                         bp.put("Entries", entries);
-                        stack.set(RADataComponents.POCKET_BLUEPRINT, bp);
+                        RADataComponents.POCKET_BLUEPRINT.set(stack, bp);
                         player.displayClientMessage(Component.translatable("message.runicarrays.pocket_saved", entries.size()), true);
                         level.playSound(null, clicked, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 0.7f, 1.4f);
                         return InteractionResult.SUCCESS;
@@ -109,7 +112,7 @@ public class PocketArrayItem extends Item {
         }
 
         // Deploy saved 3-circle array onto ground powered by player's own Iron's Mana bar
-        CompoundTag bp = stack.get(RADataComponents.POCKET_BLUEPRINT);
+        CompoundTag bp = RADataComponents.POCKET_BLUEPRINT.get(stack);
         if (bp == null || !bp.contains("Entries", Tag.TAG_LIST)) {
             if (!level.isClientSide) {
                 player.displayClientMessage(Component.translatable("message.runicarrays.pocket_empty"), true);
@@ -130,7 +133,7 @@ public class PocketArrayItem extends Item {
                 ResourceLocation id = ResourceLocation.tryParse(e.getString("Spell"));
                 if (!ArraySpells.pocket(id)) continue;
                 AbstractSpell spell = SpellRegistry.getSpell(id);
-                int spellLevel = Math.clamp(e.getInt("Level"), 1, Math.max(1, spell.getMaxLevel()));
+                int spellLevel = Mth.clamp(e.getInt("Level"), 1, Math.max(1, spell.getMaxLevel()));
                 int legacyOffset = i == 1 ? 2 : i == 2 ? -2 : 0;
                 BlockPos pos = base.offset(e.contains("X") ? e.getInt("X") : legacyOffset, e.getInt("Y"), e.getInt("Z"));
                 if (!positions.add(pos) || !level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
@@ -140,7 +143,7 @@ public class PocketArrayItem extends Item {
                     return InteractionResult.FAIL;
                 }
                 plan.add(new Placement(pos, id, spellLevel));
-                totalManaCost += spell.getManaCost(spellLevel) * 1.5f;
+                totalManaCost += spell.getManaCost(spellLevel) * 1.5f * Math.max(0f, RADataReload.getSpellBehavior(id).manaMultiplier());
             }
             if (plan.isEmpty()) {
                 sp.displayClientMessage(Component.translatable("message.runicarrays.no_pocket_spells"), true);
@@ -210,7 +213,7 @@ public class PocketArrayItem extends Item {
     }
 
     /**
-     * A protection mod can cancel the placement after this method returns; NeoForge then puts the old blocks back.
+     * A protection mod can cancel the placement after this method returns; Forge then puts the old blocks back.
      * Once the server gets to its queued tasks, a deployment with none of its markers left gets its mana and
      * cooldown back.
      */
@@ -233,8 +236,8 @@ public class PocketArrayItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        CompoundTag bp = stack.get(RADataComponents.POCKET_BLUEPRINT);
+    public void appendHoverText(ItemStack stack, @Nullable Level ctx, List<Component> tooltip, TooltipFlag flag) {
+        CompoundTag bp = RADataComponents.POCKET_BLUEPRINT.get(stack);
         int n = bp != null && bp.contains("Entries", Tag.TAG_LIST) ? bp.getList("Entries", Tag.TAG_COMPOUND).size() : 0;
         tooltip.add(Component.translatable("tooltip.runicarrays.pocket_array", n));
     }

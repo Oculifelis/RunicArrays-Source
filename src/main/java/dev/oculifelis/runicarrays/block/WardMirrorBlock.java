@@ -1,6 +1,5 @@
 package dev.oculifelis.runicarrays.block;
 
-import com.mojang.serialization.MapCodec;
 import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.item.PrismFocusLensItem;
@@ -12,13 +11,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -30,15 +27,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class WardMirrorBlock extends BaseEntityBlock {
-    public static final MapCodec<WardMirrorBlock> CODEC = simpleCodec(WardMirrorBlock::new);
+public class WardMirrorBlock extends UsableEntityBlock {
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
 
     public WardMirrorBlock(Properties props) { super(props); }
 
-    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
-    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPE; }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPE; }
 
     @Override
     @Nullable
@@ -53,10 +48,10 @@ public class WardMirrorBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof PrismFocusLensItem lens) {
             if (level.getBlockEntity(pos) instanceof WardMirrorBlockEntity be) {
-                if (!level.isClientSide && !ItemStack.isSameItemSameComponents(be.getLens(), stack)
+                if (!level.isClientSide && !ItemStack.isSameItemSameTags(be.getLens(), stack)
                         && DeviceAccess.mayChange(level, be.getOwnerUuid(), player)) {
                     ItemStack old = be.swapLens(stack.copyWithCount(1));
                     if (!player.getAbilities().instabuild) stack.shrink(1);
@@ -65,13 +60,13 @@ public class WardMirrorBlock extends BaseEntityBlock {
                     player.displayClientMessage(Component.translatable("message.runicarrays.mirror_mode", be.getLensMode().displayName()), true);
                 }
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof WardMirrorBlockEntity be && !be.getLens().isEmpty()) {
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, be.getLens().copy());
         }

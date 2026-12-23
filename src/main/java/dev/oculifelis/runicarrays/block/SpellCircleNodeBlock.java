@@ -1,6 +1,5 @@
 package dev.oculifelis.runicarrays.block;
 
-import com.mojang.serialization.MapCodec;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import net.minecraft.core.BlockPos;
@@ -8,14 +7,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,8 +29,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class SpellCircleNodeBlock extends BaseEntityBlock {
-    public static final MapCodec<SpellCircleNodeBlock> CODEC = simpleCodec(SpellCircleNodeBlock::new);
+public class SpellCircleNodeBlock extends UsableEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     /** Shift-placed: the node hovers instead of standing on its surface. */
     public static final BooleanProperty FLOATING = BooleanProperty.create("floating");
@@ -73,7 +69,6 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(FLOATING, false));
     }
 
-    @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -89,7 +84,7 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         int i = state.getValue(FACING).get3DDataValue();
         return state.getValue(FLOATING) ? HOVERING_SHAPES[i] : STANDING_SHAPES[i];
     }
@@ -115,11 +110,11 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof SpellCircleNodeBlockEntity be && be.handleInteract(player, stack, player.isShiftKeyDown())) {
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -131,7 +126,7 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SpellCircleNodeBlockEntity be) {
             if (!be.getStoredScroll().isEmpty()) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, be.getStoredScroll());

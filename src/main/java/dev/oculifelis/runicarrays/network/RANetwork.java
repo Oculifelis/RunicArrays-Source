@@ -1,70 +1,98 @@
 package dev.oculifelis.runicarrays.network;
 
-import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellPylonBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
+import dev.oculifelis.runicarrays.client.ClientAccess;
+import dev.oculifelis.runicarrays.data.RADataReload;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
+/** Server to client only: login and reload visuals, cast blooms and relay pulses. */
 public final class RANetwork {
-    public record CastBloomPulse(BlockPos pos, int color) implements CustomPacketPayload {
-        public static final Type<CastBloomPulse> TYPE = new Type<>(RunicArraysMod.id("cast_bloom_pulse"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, CastBloomPulse> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, CastBloomPulse::pos,
-                ByteBufCodecs.INT, CastBloomPulse::color,
-                CastBloomPulse::new
-        );
+    private static final String VERSION = "3";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(RunicArraysMod.id("main"),
+            () -> VERSION, VERSION::equals, VERSION::equals);
 
-        @Override
-        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    public record CastBloomPulse(BlockPos pos, int color) {
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeInt(color);
+        }
+
+        private static CastBloomPulse read(FriendlyByteBuf buf) {
+            return new CastBloomPulse(buf.readBlockPos(), buf.readInt());
+        }
     }
 
-    public record FilamentPulse(BlockPos relayPos, BlockPos targetPos, int durationTicks, int color) implements CustomPacketPayload {
-        public static final Type<FilamentPulse> TYPE = new Type<>(RunicArraysMod.id("filament_pulse"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, FilamentPulse> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, FilamentPulse::relayPos,
-                BlockPos.STREAM_CODEC, FilamentPulse::targetPos,
-                ByteBufCodecs.INT, FilamentPulse::durationTicks,
-                ByteBufCodecs.INT, FilamentPulse::color,
-                FilamentPulse::new
-        );
+    public record FilamentPulse(BlockPos relayPos, BlockPos targetPos, int durationTicks, int color) {
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(relayPos);
+            buf.writeBlockPos(targetPos);
+            buf.writeInt(durationTicks);
+            buf.writeInt(color);
+        }
 
-        @Override
-        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+        private static FilamentPulse read(FriendlyByteBuf buf) {
+            return new FilamentPulse(buf.readBlockPos(), buf.readBlockPos(), buf.readInt(), buf.readInt());
+        }
     }
 
-    public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("3");
-        registrar.playToClient(VisualSettings.TYPE, VisualSettings.CODEC, (packet, ctx) -> ctx.enqueueWork(() -> RADataReload.setClientVisuals(packet)));
-        registrar.playToClient(CastBloomPulse.TYPE, CastBloomPulse.STREAM_CODEC, RANetwork::handleCastBloom);
-        registrar.playToClient(FilamentPulse.TYPE, FilamentPulse.STREAM_CODEC, RANetwork::handleFilamentPulse);
+    public static void register() {
+        toClient(0, VisualSettings.class, VisualSettings::write, VisualSettings::read, RADataReload::setClientVisuals);
+        toClient(1, CastBloomPulse.class, CastBloomPulse::write, CastBloomPulse::read, RANetwork::handleCastBloom);
+        toClient(2, FilamentPulse.class, FilamentPulse::write, FilamentPulse::read, RANetwork::handleFilamentPulse);
     }
 
-    private static void handleCastBloom(CastBloomPulse payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            if (ctx.player() == null) return;
-            var be = ctx.player().level().getBlockEntity(payload.pos());
-            if (be instanceof SpellPylonBlockEntity pylon) pylon.triggerClientBloom();
-            else if (be instanceof SpellCircleNodeBlockEntity circle) circle.triggerClientBloom();
-            else if (be instanceof WardMirrorBlockEntity mirror) mirror.triggerClientFlash(payload.color());
-        });
+    private static <T> void toClient(int id, Class<T> type, BiConsumer<T, FriendlyByteBuf> write, Function<FriendlyByteBuf, T> read,
+                                     Consumer<T> handle) {
+        CHANNEL.registerMessage(id, type, write, read, (packet, ctx) -> {
+            ctx.get().enqueueWork(() -> handle.accept(packet));
+            ctx.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
-    private static void handleFilamentPulse(FilamentPulse payload, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            if (ctx.player() != null && ctx.player().level().getBlockEntity(payload.relayPos()) instanceof ChainRelayBlockEntity relay) {
-                relay.spawnClientPulse(payload.targetPos(), payload.durationTicks(), payload.color());
-            }
-        });
+    public static void sendToPlayer(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    public static void sendToTracking(ServerLevel level, BlockPos pos, Object packet) {
+        CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(pos)), packet);
+    }
+
+    private static void handleCastBloom(CastBloomPulse packet) {
+        Level level = clientLevel();
+        if (level == null) return;
+        var be = level.getBlockEntity(packet.pos());
+        if (be instanceof SpellPylonBlockEntity pylon) pylon.triggerClientBloom();
+        else if (be instanceof SpellCircleNodeBlockEntity circle) circle.triggerClientBloom();
+        else if (be instanceof WardMirrorBlockEntity mirror) mirror.triggerClientFlash(packet.color());
+    }
+
+    private static void handleFilamentPulse(FilamentPulse packet) {
+        Level level = clientLevel();
+        if (level != null && level.getBlockEntity(packet.relayPos()) instanceof ChainRelayBlockEntity relay) {
+            relay.spawnClientPulse(packet.targetPos(), packet.durationTicks(), packet.color());
+        }
+    }
+
+    private static Level clientLevel() {
+        return DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientAccess::level);
     }
 
     private RANetwork() {}

@@ -20,8 +20,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder("runicarrays_test")
 @PrefixGameTestTemplate(false)
@@ -33,12 +33,12 @@ public class SpellCatalogueProbe {
         var pylonPos = new BlockPos(4, 2, 2);
         helper.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
         helper.setBlock(pylonPos, RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well = helper.getBlockEntity(wellPos);
-        SpellPylonBlockEntity pylon = helper.getBlockEntity(pylonPos);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, wellPos);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(helper, pylonPos);
         pylon.setLinkedWellPos(helper.absolutePos(wellPos));
         var level = helper.getLevel();
         Vec3 aim = Vec3.atCenterOf(helper.absolutePos(pylonPos.south(4)));
-        for (var spell : SpellRegistry.REGISTRY) {
+        for (var spell : SpellRegistry.REGISTRY.get()) {
             if (spell == SpellRegistry.none()) continue;
             var id = spell.getSpellResource();
             var school = RADataReload.schoolOf(spell).getId();

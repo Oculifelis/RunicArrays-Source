@@ -6,13 +6,12 @@ import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.network.SyncManaPacket;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import org.joml.Vector3f;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import dev.oculifelis.runicarrays.data.PosTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -28,7 +27,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.network.PacketDistributor;
+import io.redspace.ironsspellbooks.setup.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -135,6 +134,10 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         }
     }
 
+    public void removeLinkedNode(BlockPos nodePos) {
+        if (linkedNodes.remove(nodePos)) syncToClient();
+    }
+
     public List<BlockPos> getLinkedNodes() { return linkedNodes; }
 
     public boolean handleInteract(Player player, ItemStack held, boolean sneaking) {
@@ -222,18 +225,18 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putFloat("StoredMana", storedMana);
         ListTag list = new ListTag();
-        for (BlockPos p : linkedNodes) list.add(NbtUtils.writeBlockPos(p));
+        for (BlockPos p : linkedNodes) list.add(PosTag.write(p));
         tag.put("LinkedNodes", list);
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         storedMana = tag.getFloat("StoredMana");
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         if (tag.contains("ChannelEntity") && level != null && level.isClientSide) {
@@ -251,9 +254,9 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         if (level != null && channelEntityId >= 0 && level.getGameTime() < channelUntil) {
             tag.putInt("ChannelEntity", channelEntityId);
             tag.putInt("ChannelTicks", (int) (channelUntil - level.getGameTime()));
@@ -265,5 +268,10 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     @Nullable
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(RAConfig.WELL_LINK_RANGE.get() + 2.0);
     }
 }

@@ -11,9 +11,8 @@ import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import dev.oculifelis.runicarrays.registry.RATags;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import dev.oculifelis.runicarrays.data.PosTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -33,8 +32,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -192,8 +190,7 @@ public class WardMirrorBlockEntity extends BlockEntity {
         }
 
         sl.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 1.65f);
-        PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
-                new RANetwork.CastBloomPulse(worldPosition, activeMode.color));
+        RANetwork.sendToTracking(sl, worldPosition, new RANetwork.CastBloomPulse(worldPosition, activeMode.color));
         return true;
     }
 
@@ -285,8 +282,7 @@ public class WardMirrorBlockEntity extends BlockEntity {
             return false;
         }
         sl.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 1.65f);
-        PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
-                new RANetwork.CastBloomPulse(worldPosition, activeMode.color));
+        RANetwork.sendToTracking(sl, worldPosition, new RANetwork.CastBloomPulse(worldPosition, activeMode.color));
         return any;
     }
 
@@ -375,22 +371,22 @@ public class WardMirrorBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putString("LensMode", lensMode.name());
-        if (!lens.isEmpty()) tag.put("Lens", lens.save(registries));
+        if (!lens.isEmpty()) tag.put("Lens", lens.save(new CompoundTag()));
         tag.putInt("YawStep", yawStep);
         tag.putInt("PitchStep", pitchStep);
-        if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
+        if (linkedWellPos != null) tag.put("WellPos", PosTag.write(linkedWellPos));
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         if (tag.contains("Lens")) {
-            lens = ItemStack.parseOptional(registries, tag.getCompound("Lens"));
+            lens = ItemStack.of(tag.getCompound("Lens"));
             lensMode = modeOf(lens);
         } else {
             // Mirrors saved before lenses were stored keep their mode and get the matching lens back.
@@ -405,13 +401,13 @@ public class WardMirrorBlockEntity extends BlockEntity {
         }
         yawStep = Math.floorMod(tag.getInt("YawStep"), 8);
         pitchStep = Math.max(-1, Math.min(1, tag.getInt("PitchStep")));
-        linkedWellPos = tag.contains("WellPos") ? NbtUtils.readBlockPos(tag, "WellPos").orElse(null) : null;
+        linkedWellPos = PosTag.read(tag, "WellPos");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 
@@ -419,5 +415,11 @@ public class WardMirrorBlockEntity extends BlockEntity {
     @Nullable
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    /** Room for the bounce flash, which reaches 3.4 blocks along the aim. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(3.5);
     }
 }

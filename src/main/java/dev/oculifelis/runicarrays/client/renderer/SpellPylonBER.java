@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.phys.AABB;
 
 public class SpellPylonBER implements BlockEntityRenderer<SpellPylonBlockEntity> {
     public SpellPylonBER(BlockEntityRendererProvider.Context ctx) {}
@@ -73,10 +72,5 @@ public class SpellPylonBER implements BlockEntityRenderer<SpellPylonBlockEntity>
                     OverlayTexture.NO_OVERLAY, pose, buf, be.getLevel(), 0);
             pose.popPose();
         }
-    }
-
-    @Override
-    public AABB getRenderBoundingBox(SpellPylonBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(2.5);
     }
 }

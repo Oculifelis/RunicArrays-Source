@@ -19,9 +19,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import com.fundamentum.guide.GuidePage;
 import com.fundamentum.guide.Guides;
@@ -29,11 +29,7 @@ import com.fundamentum.port.FId;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Mod("runicarrays_test")
 @GameTestHolder("runicarrays_test")
@@ -49,8 +45,8 @@ public class RunicArraysGameTests {
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
         helper.setBlock(pPylon, RABlocks.SPELL_PYLON.get().defaultBlockState());
 
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        SpellPylonBlockEntity pylon = helper.getBlockEntity(pPylon);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(helper, pPylon);
         well.addMana(500f);
         pylon.setLinkedWellPos(helper.absolutePos(pWell));
         pylon.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
@@ -84,8 +80,8 @@ public class RunicArraysGameTests {
         helper.setBlock(pCircle, RABlocks.SPELL_CIRCLE_NODE.get().defaultBlockState()
                 .setValue(SpellCircleNodeBlock.FACING, Direction.SOUTH));
 
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        SpellCircleNodeBlockEntity circle = helper.getBlockEntity(pCircle);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        SpellCircleNodeBlockEntity circle = FeatureGate.blockEntity(helper, pCircle);
         well.addMana(400f);
         circle.setLinkedWellPos(helper.absolutePos(pWell));
         circle.setSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
@@ -109,8 +105,8 @@ public class RunicArraysGameTests {
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
 
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
         well.addMana(500f);
         mirror.setLinkedWellPos(helper.absolutePos(pWell));
         mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
@@ -143,8 +139,8 @@ public class RunicArraysGameTests {
         helper.setBlock(pWell, RABlocks.ARCANE_WELL.get().defaultBlockState());
         helper.setBlock(pMirror, RABlocks.WARD_MIRROR.get().defaultBlockState());
 
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        WardMirrorBlockEntity mirror = helper.getBlockEntity(pMirror);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(helper, pMirror);
         well.addMana(500f);
         mirror.setLinkedWellPos(helper.absolutePos(pWell));
         mirror.setLensMode(WardMirrorBlockEntity.LensMode.OVERCHARGE);
@@ -185,15 +181,21 @@ public class RunicArraysGameTests {
         helper.setBlock(pRelay, RABlocks.CHAIN_RELAY.get().defaultBlockState());
         helper.setBlock(pPylon, RABlocks.SPELL_PYLON.get().defaultBlockState());
 
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        ChainRelayBlockEntity relay = helper.getBlockEntity(pRelay);
-        SpellPylonBlockEntity pylon = helper.getBlockEntity(pPylon);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        ChainRelayBlockEntity relay = FeatureGate.blockEntity(helper, pRelay);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(helper, pPylon);
 
         well.addMana(500f);
         pylon.setLinkedWellPos(helper.absolutePos(pWell));
         pylon.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
         relay.setLinkedWellPos(helper.absolutePos(pWell));
         relay.addTarget(helper.absolutePos(pPylon));
+        // Chain Only, so the pylon can't fire by itself; the pulse needs a target
+        var wandUser = helper.makeMockPlayer();
+        pylon.cycleTargetMode(wandUser);
+        pylon.cycleTargetMode(wandUser);
+        helper.assertTrue(pylon.getTargetMode() == SpellPylonBlockEntity.TargetMode.CHAIN_ONLY, "The pylon must be in Chain Only mode");
+        helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(8, 2, 2));
 
         relay.triggerFromChain(4, null);
         helper.runAfterDelay(25, () -> {
@@ -216,8 +218,8 @@ public class RunicArraysGameTests {
         helper.setBlock(pRelay, RABlocks.CHAIN_RELAY.get().defaultBlockState());
         helper.setBlock(pPylon, RABlocks.SPELL_PYLON.get().defaultBlockState());
 
-        ArcaneWellBlockEntity well = helper.getBlockEntity(pWell);
-        ChainRelayBlockEntity relay = helper.getBlockEntity(pRelay);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(helper, pWell);
+        ChainRelayBlockEntity relay = FeatureGate.blockEntity(helper, pRelay);
 
         well.addMana(100f);
         relay.setLinkedWellPos(helper.absolutePos(pWell));
@@ -255,7 +257,7 @@ public class RunicArraysGameTests {
     }
 
     private static boolean isItem(FId id) {
-        ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(id.namespace(), id.path());
+        ResourceLocation rl = new ResourceLocation(id.namespace(), id.path());
         return BuiltInRegistries.ITEM.containsKey(rl);
     }
 
@@ -356,8 +358,8 @@ public class RunicArraysGameTests {
     /** The Prismatic Anomaly style loads only with that mod; without it the conditioned file is skipped cleanly. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void prismaticStyleFollowsModPresence(GameTestHelper helper) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("prismatic_anomaly", "prismatic");
-        boolean loaded = net.neoforged.fml.ModList.get().isLoaded("prismatic_anomaly");
+        ResourceLocation id = new ResourceLocation("prismatic_anomaly", "prismatic");
+        boolean loaded = net.minecraftforge.fml.ModList.get().isLoaded("prismatic_anomaly");
         boolean has = dev.oculifelis.runicarrays.data.RADataReload.hasSchoolStyle(id);
         if (has != loaded) {
             helper.fail("Prismatic school style present=" + has + " but mod loaded=" + loaded);

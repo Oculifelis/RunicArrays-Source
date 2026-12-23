@@ -112,7 +112,7 @@
         }
       },
       "name": "base_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -237,7 +237,7 @@
         }
       },
       "name": "column_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -449,7 +449,7 @@
         }
       },
       "name": "cradle_glow",
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false

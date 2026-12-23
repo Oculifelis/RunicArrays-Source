@@ -1,0 +1,46 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "pocket_arrays"
+    },
+    {
+      "type": "forge:or",
+      "values": [
+        {
+          "type": "runicarrays:feature",
+          "feature": "spell_pylons"
+        },
+        {
+          "type": "runicarrays:feature",
+          "feature": "spell_circles"
+        }
+      ]
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_essence": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "irons_spellbooks:arcane_essence"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_essence"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "runicarrays:pocket_array"
+    ]
+  }
+}

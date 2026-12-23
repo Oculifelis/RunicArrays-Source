@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import dev.oculifelis.runicarrays.client.RAPartModels;
 import dev.oculifelis.runicarrays.client.CircleGeometry;
 import dev.oculifelis.runicarrays.client.RunicVfx;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.client.renderer.Sheets;
 import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.data.RADataReload;
@@ -18,11 +17,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 
 public class PocketArrayMarkerBER implements BlockEntityRenderer<PocketArrayMarkerBlockEntity> {
     public PocketArrayMarkerBER(BlockEntityRendererProvider.Context ctx) {}
-
-    @Override
-    public AABB getRenderBoundingBox(PocketArrayMarkerBlockEntity be) {
-        return new AABB(be.getBlockPos()).inflate(CircleGeometry.MARKER_PADDING);
-    }
 
     @Override
     public void render(PocketArrayMarkerBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buf, int packedLight, int packedOverlay) {

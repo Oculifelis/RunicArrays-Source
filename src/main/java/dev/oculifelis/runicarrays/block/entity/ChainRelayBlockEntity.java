@@ -5,10 +5,9 @@ import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.network.RANetwork;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import dev.oculifelis.runicarrays.data.PosTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -20,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -89,8 +88,7 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
         int delay = getDelayTicks();
         queue.add(new PendingDispatch(sl.getGameTime() + delay, remainingDepth - 1));
         for (BlockPos tPos : targets) {
-            PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
-                    new RANetwork.FilamentPulse(worldPosition, tPos, delay, RADataReload.palette().chainPulse()));
+            RANetwork.sendToTracking(sl, worldPosition, new RANetwork.FilamentPulse(worldPosition, tPos, delay, RADataReload.palette().chainPulse()));
         }
         return true;
     }
@@ -122,6 +120,13 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
         return targets.contains(pos);
     }
 
+    /** True when that block was a target and no longer is. */
+    public boolean removeTarget(BlockPos pos) {
+        if (!targets.remove(pos)) return false;
+        syncToClient();
+        return true;
+    }
+
     public int getDelayIndex() { return delayIndex; }
     public int getDelayTicks() { return DELAY_STEPS[delayIndex % DELAY_STEPS.length]; }
     public List<BlockPos> getTargets() { return targets; }
@@ -150,11 +155,11 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("DelayIndex", delayIndex);
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
-        if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
+        if (linkedWellPos != null) tag.put("WellPos", PosTag.write(linkedWellPos));
         ListTag pending = new ListTag();
         for (var dispatch : queue) {
             CompoundTag entry = new CompoundTag();
@@ -164,16 +169,16 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
         }
         tag.put("Pending", pending);
         ListTag list = new ListTag();
-        for (BlockPos p : targets) list.add(NbtUtils.writeBlockPos(p));
+        for (BlockPos p : targets) list.add(PosTag.write(p));
         tag.put("Targets", list);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         delayIndex = Math.floorMod(tag.getInt("DelayIndex"), DELAY_STEPS.length);
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        linkedWellPos = tag.contains("WellPos") ? NbtUtils.readBlockPos(tag, "WellPos").orElse(null) : null;
+        linkedWellPos = PosTag.read(tag, "WellPos");
         queue.clear();
         ListTag pending = tag.getList("Pending", Tag.TAG_COMPOUND);
         for (int i = 0; i < Math.min(8, pending.size()); i++) {
@@ -191,9 +196,9 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 
@@ -201,5 +206,10 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     @Nullable
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(RAConfig.WELL_LINK_RANGE.get() + 2.0);
     }
 }

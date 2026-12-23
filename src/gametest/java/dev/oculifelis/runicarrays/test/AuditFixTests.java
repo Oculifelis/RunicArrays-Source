@@ -24,15 +24,14 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -83,7 +82,7 @@ public class AuditFixTests {
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void pylonPaysBeforeMirrorBounce(GameTestHelper h) {
         if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
-        AbstractSpell blast = SpellRegistry.getSpell(ResourceLocation.parse("irons_spellbooks:eldritch_blast"));
+        AbstractSpell blast = SpellRegistry.getSpell(new ResourceLocation("irons_spellbooks:eldritch_blast"));
         if (blast == null || blast == SpellRegistry.none()) {
             h.succeed();
             return;
@@ -94,9 +93,9 @@ public class AuditFixTests {
         h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
         h.setBlock(pylonPos, RABlocks.SPELL_PYLON.get());
         h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
-        SpellPylonBlockEntity pylon = h.getBlockEntity(pylonPos);
-        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, wellPos);
+        SpellPylonBlockEntity pylon = FeatureGate.blockEntity(h, pylonPos);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(h, mirrorPos);
         pylon.setLinkedWellPos(h.absolutePos(wellPos));
         mirror.setLinkedWellPos(h.absolutePos(wellPos));
         pylon.setImprintedSpellDirect(blast.getSpellResource(), 1);
@@ -118,8 +117,8 @@ public class AuditFixTests {
         BlockPos mirrorPos = new BlockPos(2, 2, 2);
         h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
         h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
-        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, wellPos);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(h, mirrorPos);
         well.addMana(500f);
         mirror.setLinkedWellPos(h.absolutePos(wellPos));
         mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
@@ -144,8 +143,8 @@ public class AuditFixTests {
         BlockPos mirrorPos = new BlockPos(2, 2, 2);
         h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
         h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
-        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, wellPos);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(h, mirrorPos);
         well.addMana(500f);
         mirror.setLinkedWellPos(h.absolutePos(wellPos));
         mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
@@ -171,8 +170,8 @@ public class AuditFixTests {
         if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS)) return;
         BlockPos mirrorPos = new BlockPos(2, 2, 2);
         h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
-        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        WardMirrorBlockEntity mirror = FeatureGate.blockEntity(h, mirrorPos);
+        var player = h.makeMockPlayer();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
         h.useBlock(mirrorPos, player);
         h.assertTrue(mirror.getYawStep() == 0, "A held item must not turn the mirror");
@@ -192,8 +191,8 @@ public class AuditFixTests {
         h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
         h.setBlock(relayPos, RABlocks.CHAIN_RELAY.get());
         h.setBlock(pylonPos, RABlocks.SPELL_PYLON.get());
-        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
-        ChainRelayBlockEntity relay = h.getBlockEntity(relayPos);
+        ArcaneWellBlockEntity well = FeatureGate.blockEntity(h, wellPos);
+        ChainRelayBlockEntity relay = FeatureGate.blockEntity(h, relayPos);
         well.addMana(100f);
         relay.setLinkedWellPos(h.absolutePos(wellPos));
         h.assertTrue(relay.addTarget(h.absolutePos(pylonPos)), "Relay must link the pylon");

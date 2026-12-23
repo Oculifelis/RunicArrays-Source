@@ -47,7 +47,7 @@ public final class WellJadePlugin implements IWailaPlugin {
                 var elements = IElementHelper.get();
                 var style = elements.progressStyle().color(0xFF003A4A, 0xFF008FB9)
                         .textColor(0xFF000000 | ChatFormatting.AQUA.getColor());
-                tooltip.add(elements.progress(well.getFillRatio(), label, style, BoxStyle.getNestedBox(), true));
+                tooltip.add(elements.progress(well.getFillRatio(), label, style, BoxStyle.DEFAULT, true));
             }
         }
     }

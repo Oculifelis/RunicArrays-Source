@@ -8,6 +8,7 @@ import dev.oculifelis.runicarrays.network.RANetwork;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import dev.oculifelis.runicarrays.registry.RAEntities;
 import dev.oculifelis.runicarrays.registry.RATags;
+import io.redspace.ironsspellbooks.api.item.IScroll;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
@@ -15,9 +16,8 @@ import io.redspace.ironsspellbooks.api.spells.SpellData;
 import io.redspace.ironsspellbooks.api.spells.SpellSlot;
 import io.redspace.ironsspellbooks.item.SpellBook;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
+import dev.oculifelis.runicarrays.data.PosTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -36,7 +36,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
@@ -86,7 +85,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         AbstractSpell spell = be.getActiveSpell();
         if (spell == null || spell == SpellRegistry.none()) return;
         RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
-        if (!ArraySpells.accepts(spell, be.targetMode == TargetMode.ALLY)) return;
+        if (!ArraySpells.accepts(spell, be.castsForAllies(spell))) return;
         float cost = (float) (spell.getManaCost(be.imprintedSpellLevel) * RAConfig.MANA_COST_MULTIPLIER.get() * beh.manaMultiplier());
         if (!ArrayMana.canPay(sl, pos, be.resolveWell(sl), be.ownerUuid, cost)) return;
 
@@ -94,7 +93,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
             be.scanDelay--;
             return;
         }
-        LivingEntity target = be.findTarget(sl, beh.range());
+        LivingEntity target = be.findTarget(sl, spell, beh.range(), true);
         if (target != null) {
             be.castSpellAt(sl, target.getEyePosition(), target, RAConfig.MAX_CHAIN_DEPTH.get());
         } else {
@@ -107,19 +106,30 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         return ownerUuid.equals(entity.getUUID()) || ArrayCasterEntity.isFriendOf(level, ownerUuid, entity);
     }
 
+    /** This spell goes to friends: Ally mode, or a Chain Only pylon that holds a spell only friends can use. */
+    private boolean castsForAllies(AbstractSpell spell) {
+        return targetMode == TargetMode.ALLY || (targetMode == TargetMode.CHAIN_ONLY && ArraySpells.allyOnly(spell));
+    }
+
+    private Vec3 castOrigin() { return Vec3.atCenterOf(worldPosition).add(0, 1.15, 0); }
+
+    /**
+     * An enemy: priority mobs first, then the nearest one in sight. A friend: hurt ones first, then those in sight,
+     * then the nearest; a healing spell waits until somebody is hurt.
+     */
     @Nullable
-    private LivingEntity findTarget(ServerLevel level, float range) {
+    private LivingEntity findTarget(ServerLevel level, AbstractSpell spell, float range, boolean needSight) {
+        boolean ally = castsForAllies(spell);
+        boolean healing = ally && ArraySpells.heals(spell);
         AABB box = new AABB(worldPosition).inflate(range);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, box, e -> {
             if (e.distanceToSqr(Vec3.atCenterOf(worldPosition)) > range * range) return false;
             if (!e.isAlive() || e.isSpectator() || e.isInvisible() || e instanceof ArrayCasterEntity) return false;
             if (e.getType().is(RATags.PYLON_IGNORED)) return false;
-            if (targetMode == TargetMode.ALLY) {
-                return e instanceof Player && isFriendly(level, e);
+            if (ally) {
+                return e instanceof Player && isFriendly(level, e) && !(healing && e.getHealth() >= e.getMaxHealth());
             }
-            if (isFriendly(level, e) && !RAConfig.ALLOW_FRIENDLY_FIRE.get()) {
-                return false;
-            }
+            if (ownerUuid != null && ArrayCasterEntity.sparesFor(level, ownerUuid, e)) return false;
             if (targetMode == TargetMode.BOSS) {
                 return e.getType().is(RATags.PYLON_PRIORITY) || e.getMaxHealth() >= 100.0f;
             }
@@ -127,10 +137,19 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         });
         if (candidates.isEmpty()) return null;
         Vec3 origin = Vec3.atCenterOf(worldPosition);
+        Vec3 from = castOrigin();
+        if (ally) {
+            candidates.sort(Comparator
+                    .comparing((LivingEntity e) -> e.getHealth() >= e.getMaxHealth())
+                    .thenComparing(e -> !ArraySight.clear(level, from, e))
+                    .thenComparingDouble(e -> e.distanceToSqr(origin)));
+            return candidates.get(0);
+        }
         candidates.sort(Comparator
                 .comparing((LivingEntity e) -> !e.getType().is(RATags.PYLON_PRIORITY))
                 .thenComparingDouble(e -> e.distanceToSqr(origin)));
-        return candidates.get(0);
+        for (LivingEntity e : candidates) if (ArraySight.clear(level, from, e)) return e;
+        return needSight ? null : candidates.get(0);
     }
 
     @Override
@@ -139,33 +158,34 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         AbstractSpell spell = getActiveSpell();
         if (spell == null || spell == SpellRegistry.none()) return false;
         RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
-        if (!ArraySpells.accepts(spell, targetMode == TargetMode.ALLY)) return false;
+        boolean ally = castsForAllies(spell);
+        if (!ArraySpells.accepts(spell, ally)) return false;
 
-        LivingEntity target = findTarget(sl, beh.range());
-        if (targetMode == TargetMode.ALLY && target == null) return false;
-        Vec3 aim = target != null ? target.getEyePosition() : Vec3.atCenterOf(worldPosition).add(0, 1.4, 2.0);
-        return castSpellAt(sl, aim, target, remainingDepth - 1);
+        LivingEntity target = findTarget(sl, spell, beh.range(), false);
+        if (target == null) return false;   // nobody in range: hold the shot and keep the mana
+        return castSpellAt(sl, target.getEyePosition(), target, remainingDepth - 1);
     }
 
     public boolean castSpellAt(ServerLevel sl, Vec3 aimTarget, @Nullable LivingEntity target, int remainingDepth) {
         AbstractSpell spell = getActiveSpell();
         if (spell == null || spell == SpellRegistry.none()) return false;
         RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
-        if (!ArraySpells.accepts(spell, targetMode == TargetMode.ALLY)) return false;
+        boolean ally = castsForAllies(spell);
+        if (!ArraySpells.accepts(spell, ally)) return false;
 
         float manaCost = (float) (spell.getManaCost(imprintedSpellLevel) * RAConfig.MANA_COST_MULTIPLIER.get() * beh.manaMultiplier());
         ArcaneWellBlockEntity well = resolveWell(sl);
         if (!ArrayMana.canPay(sl, worldPosition, well, ownerUuid, manaCost)) return false;
 
-        if (targetMode == TargetMode.ALLY && (target == null || !isFriendly(sl, target))) return false;
-        Vec3 castOrigin = Vec3.atCenterOf(worldPosition).add(0, 1.15, 0);
+        if (ally && (target == null || !isFriendly(sl, target))) return false;
+        Vec3 castOrigin = castOrigin();
         Vec3 lookDir = aimTarget.subtract(castOrigin);
         if (lookDir.lengthSqr() < 1e-4) lookDir = new Vec3(0, 0, 1);
 
         ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
         if (caster == null) return false;
         caster.setOwnerUuid(ownerUuid);
-        caster.setAllyCast(targetMode == TargetMode.ALLY);
+        caster.setAllyCast(ally);
         // Pay first: a mirror bounce during the cast may draw on the same well.
         ArrayMana.Payment paid = ArrayMana.pay(sl, worldPosition, well, ownerUuid, manaCost);
         if (paid == null) return false;
@@ -182,8 +202,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         cooldownTicks = Math.max(10, (int) (baseCd * RAConfig.COOLDOWN_MULTIPLIER.get() * beh.cooldownMultiplier()));
 
         var style = RADataReload.getSchoolStyle(RADataReload.schoolOf(spell));
-        PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
-                new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
+        RANetwork.sendToTracking(sl, worldPosition, new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
 
         if (chainTargetPos != null && remainingDepth > 0 && sl.isLoaded(chainTargetPos)) {
             if (sl.getBlockEntity(chainTargetPos) instanceof IChainTriggerable next) {
@@ -206,16 +225,16 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         if (level == null) return false;
         // The client claims the click only when the server will act on it, so placing blocks against
         // this block or using other items on it still works without a client/server mismatch.
-        if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        if (!acts) return false;
+        ISpellContainer spells = ArraySpells.spellsOn(held);
+        boolean acts = (sneaking && held.isEmpty()) || spells != null;
+        if (level.isClientSide || !acts) return acts;
         if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
         // Only a click that changes the block claims one with no owner yet
         if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
 
         // Imprint from Spellbook (does NOT consume book)
-        if (held.getItem() instanceof SpellBook && ISpellContainer.isSpellContainer(held)) {
-            List<SpellSlot> slots = ISpellContainer.get(held).getActiveSpells();
+        if (spells != null && held.getItem() instanceof SpellBook) {
+            List<SpellSlot> slots = spells.getActiveSpells();
             if (!slots.isEmpty()) {
                 SpellSlot slot = slots.get(bookSlotCursor % slots.size());
                 bookSlotCursor = (bookSlotCursor + 1) % slots.size();
@@ -239,8 +258,8 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         }
 
         // Slot a Scroll
-        if (!held.isEmpty() && ISpellContainer.isSpellContainer(held)) {
-            SpellData data = ISpellContainer.get(held).getSpellAtIndex(0);
+        if (spells != null && held.getItem() instanceof IScroll) {
+            SpellData data = spells.getSpellAtIndex(0);
             if (data != null && data != SpellData.EMPTY && data.getSpell() != SpellRegistry.none()) {
                 if (!ArraySpells.canLoad(data.getSpell())) {
                     player.displayClientMessage(Component.translatable("message.runicarrays.unsupported"), true);
@@ -277,12 +296,18 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     private void selectCompatibleMode(AbstractSpell spell) {
+        if (targetMode == TargetMode.CHAIN_ONLY) return;   // a chain pulse can fire any spell a pylon takes
         if (!ArraySpells.accepts(spell, false)) targetMode = TargetMode.ALLY;
         else if (targetMode == TargetMode.ALLY && !ArraySpells.accepts(spell, true)) targetMode = TargetMode.HOSTILE;
     }
 
     public void cycleTargetMode(Player player) {
-        targetMode = targetMode.next();
+        AbstractSpell spell = getActiveSpell();
+        boolean loaded = ArraySpells.canLoad(spell);
+        // Modes the loaded spell can never fire in are passed over; Chain Only always works, so this ends.
+        do {
+            targetMode = targetMode.next();
+        } while (loaded && targetMode != TargetMode.CHAIN_ONLY && !ArraySpells.accepts(spell, targetMode == TargetMode.ALLY));
         syncToClient();
         player.displayClientMessage(Component.translatable("message.runicarrays.target_mode", targetMode.displayName()), true);
     }
@@ -328,23 +353,23 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("Cooldown", cooldownTicks);
-        if (!storedScroll.isEmpty()) tag.put("StoredScroll", storedScroll.save(registries));
+        if (!storedScroll.isEmpty()) tag.put("StoredScroll", storedScroll.save(new CompoundTag()));
         if (imprintedSpellId != null) tag.putString("SpellId", imprintedSpellId.toString());
         tag.putInt("SpellLevel", imprintedSpellLevel);
         tag.putString("TargetMode", targetMode.name());
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
-        if (linkedWellPos != null) tag.put("WellPos", NbtUtils.writeBlockPos(linkedWellPos));
-        if (chainTargetPos != null) tag.put("ChainPos", NbtUtils.writeBlockPos(chainTargetPos));
+        if (linkedWellPos != null) tag.put("WellPos", PosTag.write(linkedWellPos));
+        if (chainTargetPos != null) tag.put("ChainPos", PosTag.write(chainTargetPos));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
         cooldownTicks = Math.max(0, tag.getInt("Cooldown"));
-        storedScroll = tag.contains("StoredScroll") ? ItemStack.parseOptional(registries, tag.getCompound("StoredScroll")) : ItemStack.EMPTY;
+        storedScroll = tag.contains("StoredScroll") ? ItemStack.of(tag.getCompound("StoredScroll")) : ItemStack.EMPTY;
         imprintedSpellId = tag.contains("SpellId") ? ResourceLocation.tryParse(tag.getString("SpellId")) : null;
         imprintedSpellLevel = Math.max(1, tag.getInt("SpellLevel"));
         try {
@@ -353,14 +378,14 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
             targetMode = TargetMode.HOSTILE;
         }
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        linkedWellPos = tag.contains("WellPos") ? NbtUtils.readBlockPos(tag, "WellPos").orElse(null) : null;
-        chainTargetPos = tag.contains("ChainPos") ? NbtUtils.readBlockPos(tag, "ChainPos").orElse(null) : null;
+        linkedWellPos = PosTag.read(tag, "WellPos");
+        chainTargetPos = PosTag.read(tag, "ChainPos");
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        saveAdditional(tag);
         return tag;
     }
 
@@ -368,5 +393,10 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     @Nullable
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(2.5);
     }
 }

@@ -1,0 +1,35 @@
+{
+  "conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_pylons"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GAG",
+    "EIE",
+    "BBB"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "E": {
+      "item": "irons_spellbooks:arcane_essence"
+    },
+    "I": {
+      "item": "irons_spellbooks:common_ink"
+    },
+    "B": {
+      "item": "minecraft:polished_basalt"
+    }
+  },
+  "result": {
+    "item": "runicarrays:spell_pylon",
+    "count": 1
+  }
+}
