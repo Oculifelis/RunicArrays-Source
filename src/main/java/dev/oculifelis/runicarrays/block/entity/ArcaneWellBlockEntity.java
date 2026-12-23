@@ -135,6 +135,10 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         }
     }
 
+    public void removeLinkedNode(BlockPos nodePos) {
+        if (linkedNodes.remove(nodePos)) syncToClient();
+    }
+
     public List<BlockPos> getLinkedNodes() { return linkedNodes; }
 
     public boolean handleInteract(Player player, ItemStack held, boolean sneaking) {

@@ -21,7 +21,7 @@ The gold ring marks the first saved position. Leave air at all three marked cell
 
 ## Deploying
 
-Click the ground. The first position anchors the saved layout. Every eligible marker needs an open cell. An obstructed deployment spends no mana and starts no cooldown. Blueprints made in 1.0.0 keep their original two-block spacing. They fire attack spells at hostile mobs nearby and cast healing and other ally spells on the owner or a teammate, hurt players first, then fade after 15 seconds or 3 casts each. They never change the blocks around them.
+Click the ground. The first position anchors the saved layout. Every eligible marker needs an open cell. An obstructed deployment spends no mana and starts no cooldown. Blueprints made in 1.0.0 keep their original two-block spacing. They fire attack spells at the nearest hostile mob in sight and cast healing and other ally spells on the owner or a teammate, hurt players first. Healing spells wait until someone is hurt. The markers fade after 15 seconds or 3 casts each. They never change the blocks around them.
 
 Deploying costs 1.5 times the spells' normal mana, paid from the player's own mana. The array then waits 45 seconds before it can deploy again.
 

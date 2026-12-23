@@ -1,9 +1,11 @@
 package dev.oculifelis.runicarrays.block.entity;
 
 import dev.oculifelis.runicarrays.data.ArraySpells;
+import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import dev.oculifelis.runicarrays.registry.RAEntities;
+import dev.oculifelis.runicarrays.registry.RATags;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import net.minecraft.core.BlockPos;
@@ -31,6 +33,9 @@ import java.util.List;
 import java.util.UUID;
 
 public class PocketArrayMarkerBlockEntity extends BlockEntity {
+    /** A Pocket Array reaches 18 blocks where a pylon reaches 20; a data pack's range for a spell counts for both. */
+    private static final float RANGE_SHARE = 0.9f;
+
     @Nullable
     private ResourceLocation spellId;
     private int spellLevel = 1;
@@ -69,10 +74,8 @@ public class PocketArrayMarkerBlockEntity extends BlockEntity {
             if (ArraySpells.pocket(be.spellId)) {
                 Vec3 origin = Vec3.atCenterOf(pos).add(0, 0.5, 0);
                 boolean ally = ArraySpells.allyOnly(spell);
-                LivingEntity target = ally ? be.findAlly(sl, origin)
-                        : sl.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(18.0),
-                                e -> e.isAlive() && e instanceof Enemy)
-                        .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(origin))).orElse(null);
+                float range = RADataReload.getSpellBehavior(be.spellId).range() * RANGE_SHARE;
+                LivingEntity target = ally ? be.findAlly(sl, origin, range, ArraySpells.heals(spell)) : be.findEnemy(sl, origin, range);
                 if (target == null) {
                     // Nothing to cast on: wait and look again instead of spending a cast on empty air.
                     be.castTimer = 10;
@@ -97,13 +100,25 @@ public class PocketArrayMarkerBlockEntity extends BlockEntity {
         }
     }
 
-    /** The owner or a teammate within 18 blocks, hurt ones first, then nearest. */
+    /** The nearest hostile mob in sight that is not the owner's own summon, a friend's, or in pylon_ignored. */
     @Nullable
-    private LivingEntity findAlly(ServerLevel sl, Vec3 origin) {
+    private LivingEntity findEnemy(ServerLevel sl, Vec3 origin, float range) {
+        return sl.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(range),
+                        e -> e.isAlive() && e instanceof Enemy && !e.getType().is(RATags.PYLON_IGNORED)
+                                && (ownerUuid == null || !ArrayCasterEntity.sparesFor(sl, ownerUuid, e)))
+                .stream().sorted(Comparator.comparingDouble(e -> e.distanceToSqr(origin)))
+                .filter(e -> ArraySight.clear(sl, origin, e)).findFirst().orElse(null);
+    }
+
+    /** The owner or a teammate in range: hurt ones first, then those in sight, then nearest. A healing spell waits for a hurt one. */
+    @Nullable
+    private LivingEntity findAlly(ServerLevel sl, Vec3 origin, float range, boolean healing) {
         if (ownerUuid == null) return null;
-        return sl.getEntitiesOfClass(Player.class, new AABB(worldPosition).inflate(18.0),
-                        p -> p.isAlive() && !p.isSpectator() && (ownerUuid.equals(p.getUUID()) || ArrayCasterEntity.isFriendOf(sl, ownerUuid, p)))
+        return sl.getEntitiesOfClass(Player.class, new AABB(worldPosition).inflate(range),
+                        p -> p.isAlive() && !p.isSpectator() && !(healing && p.getHealth() >= p.getMaxHealth())
+                                && (ownerUuid.equals(p.getUUID()) || ArrayCasterEntity.isFriendOf(sl, ownerUuid, p)))
                 .stream().min(Comparator.comparing((Player p) -> p.getHealth() >= p.getMaxHealth())
+                        .thenComparing(p -> !ArraySight.clear(sl, origin, p))
                         .thenComparingDouble(p -> p.distanceToSqr(origin))).orElse(null);
     }
 

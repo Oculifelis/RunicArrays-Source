@@ -192,6 +192,12 @@ public class ArrayCompatibilityTests {
         pylon.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
         relay.setLinkedWellPos(helper.absolutePos(A));
         relay.addTarget(helper.absolutePos(B));
+        // Chain Only, so only the pulse can fire it; the pulse needs a target
+        var wandUser = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        pylon.cycleTargetMode(wandUser);
+        pylon.cycleTargetMode(wandUser);
+        helper.assertTrue(pylon.getTargetMode() == SpellPylonBlockEntity.TargetMode.CHAIN_ONLY, "The pylon must be in Chain Only mode");
+        var husk = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(7, 2, 3));
         helper.assertTrue(relay.triggerFromChain(3, null), "Funded relay should queue a pulse");
         helper.assertTrue(well.getStoredMana() == 95, "Relay charges once when queued");
         var saved = relay.saveWithoutMetadata(level.registryAccess());
@@ -201,6 +207,7 @@ public class ArrayCompatibilityTests {
         restored.loadWithComponents(saved, level.registryAccess());
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(well.getStoredMana() == 82.5f, "Restored pulse must fire exactly once");
+            husk.discard();
             helper.succeed();
         });
     }

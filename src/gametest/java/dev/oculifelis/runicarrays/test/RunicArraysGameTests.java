@@ -194,6 +194,12 @@ public class RunicArraysGameTests {
         pylon.setImprintedSpellDirect(SpellRegistry.FIREBOLT_SPELL.get().getSpellResource(), 1);
         relay.setLinkedWellPos(helper.absolutePos(pWell));
         relay.addTarget(helper.absolutePos(pPylon));
+        // Chain Only, so the pylon can't fire by itself; the pulse needs a target
+        var wandUser = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        pylon.cycleTargetMode(wandUser);
+        pylon.cycleTargetMode(wandUser);
+        helper.assertTrue(pylon.getTargetMode() == SpellPylonBlockEntity.TargetMode.CHAIN_ONLY, "The pylon must be in Chain Only mode");
+        helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(8, 2, 2));
 
         relay.triggerFromChain(4, null);
         helper.runAfterDelay(25, () -> {

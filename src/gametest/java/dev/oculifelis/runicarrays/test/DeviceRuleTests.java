@@ -184,6 +184,7 @@ public class DeviceRuleTests {
             owner.setGameMode(GameType.SPECTATOR);
             h.assertTrue(!pylon.triggerFromChain(3, null) && well.getStoredMana() == 1000, "A spectator must not be a target");
             owner.setGameMode(GameType.SURVIVAL);
+            owner.setHealth(5);
             h.assertTrue(pylon.triggerFromChain(3, null) && well.getStoredMana() < 1000, "The owner in survival must be a target");
         } finally {
             owner.discard();

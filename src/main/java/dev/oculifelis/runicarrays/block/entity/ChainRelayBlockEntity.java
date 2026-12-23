@@ -122,6 +122,13 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
         return targets.contains(pos);
     }
 
+    /** True when that block was a target and no longer is. */
+    public boolean removeTarget(BlockPos pos) {
+        if (!targets.remove(pos)) return false;
+        syncToClient();
+        return true;
+    }
+
     public int getDelayIndex() { return delayIndex; }
     public int getDelayTicks() { return DELAY_STEPS[delayIndex % DELAY_STEPS.length]; }
     public List<BlockPos> getTargets() { return targets; }

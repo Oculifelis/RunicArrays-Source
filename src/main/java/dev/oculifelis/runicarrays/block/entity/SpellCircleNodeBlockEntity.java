@@ -112,8 +112,10 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             AABB box = new AABB(pos).inflate(inflate);
             List<LivingEntity> found = sl.getEntitiesOfClass(LivingEntity.class, box, entity -> {
                 if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArrayCasterEntity) return false;
-                if (entity instanceof Enemy) return be.triggerMode != TriggerMode.PROXIMITY_PLAYER;
+                if (entity instanceof Enemy) return be.triggerMode != TriggerMode.PROXIMITY_PLAYER
+                        && (be.ownerUuid == null || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity));   // the owner's own summons
                 if (!(entity instanceof Player) || be.triggerMode == TriggerMode.PROXIMITY_HOSTILE) return false;
+                if (be.ownerUuid != null && ArrayCasterEntity.pvpForbids(sl, be.ownerUuid, entity)) return false;   // nothing it casts may touch them
                 return RAConfig.ALLOW_FRIENDLY_FIRE.get() || be.ownerUuid == null
                         || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity);
             });
@@ -190,9 +192,8 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         if (level == null) return false;
         // The client claims the click only when the server will act on it, so placing blocks against
         // this block or using other items on it still works without a client/server mismatch.
-        if (level.isClientSide) return (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        boolean acts = (sneaking && held.isEmpty()) || (!held.isEmpty() && ISpellContainer.isSpellContainer(held));
-        if (!acts) return false;
+        if (level.isClientSide) return ArraySpells.actsOnCaster(held, sneaking);
+        if (!ArraySpells.actsOnCaster(held, sneaking)) return false;
         if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
         // Only a click that changes the block claims one with no owner yet
         if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
@@ -221,7 +222,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             }
         }
 
-        if (!held.isEmpty() && ISpellContainer.isSpellContainer(held)) {
+        if (ArraySpells.isScroll(held)) {
             SpellData data = ISpellContainer.get(held).getSpellAtIndex(0);
             if (data != null && data != SpellData.EMPTY && data.getSpell() != SpellRegistry.none()) {
                 if (!ArraySpells.accepts(data.getSpell(), false)) {

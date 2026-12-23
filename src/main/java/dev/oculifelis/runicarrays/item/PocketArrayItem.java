@@ -1,6 +1,7 @@
 package dev.oculifelis.runicarrays.item;
 
 import dev.oculifelis.runicarrays.data.ArraySpells;
+import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -140,7 +141,7 @@ public class PocketArrayItem extends Item {
                     return InteractionResult.FAIL;
                 }
                 plan.add(new Placement(pos, id, spellLevel));
-                totalManaCost += spell.getManaCost(spellLevel) * 1.5f;
+                totalManaCost += spell.getManaCost(spellLevel) * 1.5f * Math.max(0f, RADataReload.getSpellBehavior(id).manaMultiplier());
             }
             if (plan.isEmpty()) {
                 sp.displayClientMessage(Component.translatable("message.runicarrays.no_pocket_spells"), true);

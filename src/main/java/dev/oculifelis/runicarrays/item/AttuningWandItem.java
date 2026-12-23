@@ -77,6 +77,12 @@ public class AttuningWandItem extends Item {
                 if (!DeviceAccess.mayChange(level, ownerOf(srcBe instanceof ArcaneWellBlockEntity ? be : srcBe), player)) {
                     return InteractionResult.FAIL;
                 }
+                // Linking the same pair again takes the link away
+                if (unlink(srcBe, source, be, clicked)) {
+                    player.displayClientMessage(Component.translatable("message.runicarrays.wand_unlinked"), true);
+                    level.playSound(null, clicked, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 0.8f);
+                    return InteractionResult.SUCCESS;
+                }
                 // A well link also spends the well's mana, so the well's owner must allow it too
                 if (srcBe instanceof ArcaneWellBlockEntity srcWell && !DeviceAccess.mayChange(level, srcWell.getOwnerUuid(), player)) {
                     return InteractionResult.FAIL;
@@ -122,6 +128,24 @@ public class AttuningWandItem extends Item {
             if (be instanceof ChainRelayBlockEntity r) { r.cycleDelay(player); return InteractionResult.SUCCESS; }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Removes the link from the source to the clicked block, or returns false when there is none. */
+    private static boolean unlink(@Nullable BlockEntity src, BlockPos source, @Nullable BlockEntity be, BlockPos clicked) {
+        if (src instanceof ArcaneWellBlockEntity well) {
+            if (be instanceof SpellPylonBlockEntity p && source.equals(p.getLinkedWellPos())) p.setLinkedWellPos(null);
+            else if (be instanceof SpellCircleNodeBlockEntity c && source.equals(c.getLinkedWellPos())) c.setLinkedWellPos(null);
+            else if (be instanceof ChainRelayBlockEntity r && source.equals(r.getLinkedWellPos())) r.setLinkedWellPos(null);
+            else if (be instanceof WardMirrorBlockEntity m && source.equals(m.getLinkedWellPos())) m.setLinkedWellPos(null);
+            else return false;
+            well.removeLinkedNode(clicked);
+            return true;
+        }
+        if (!(be instanceof IChainTriggerable)) return false;
+        if (src instanceof ChainRelayBlockEntity relay) return relay.removeTarget(clicked);
+        if (src instanceof SpellPylonBlockEntity p && clicked.equals(p.getChainTargetPos())) { p.setChainTargetPos(null); return true; }
+        if (src instanceof SpellCircleNodeBlockEntity c && clicked.equals(c.getChainTargetPos())) { c.setChainTargetPos(null); return true; }
+        return false;
     }
 
     @Nullable

@@ -15,7 +15,7 @@ The Spell Pylon is a turret. It aims its spell at a target within 20 blocks and 
 
 - Use a compatible scroll on the pylon. Firebolt is a good first attack. A scroll already inside comes back out.
 - Click it with a spellbook to copy the book's spell without using up the book. Each click moves to the book's next spell.
-- Sneak-click it with an empty hand to take the scroll out and clear the spell.
+- Sneak-click it with both hands empty to take the scroll out and clear the spell.
 
 ## Target modes
 
@@ -23,10 +23,14 @@ Click it with the [Attuning Wand](runicarrays:attuning_wand) to change mode.
 
 - **Hostile** mode targets hostile mobs.
 - **Boss** mode targets mobs with 100 or more health, and priority mobs.
-- **Ally** mode targets its owner or teammates with compatible world-targeted support, such as Healing Circle. Personal spells such as Heal, Fortify, Oakskin, Haste and shields stay with the player.
+- **Ally** mode targets its owner or teammates with compatible world-targeted support, such as Healing Circle. Hurt players come first, and healing spells wait until someone is hurt. Personal spells such as Heal, Fortify, Oakskin, Haste and shields stay with the player.
 - In **Chain Only** mode a relay or another caster triggers the shot.
 
-Priority mobs are always picked first. A hostile pylon skips its owner and teammates with friendly fire off. By default one chunk holds up to twelve player-placed pylons.
+The wand skips modes the loaded spell can't use.
+
+A chain pulse makes a pylon cast at once. With no target in range it holds the shot and spends no mana.
+
+A pylon fires at targets it can see. A wall in the way blocks it, but a [Ward Mirror](runicarrays:ward_mirror) does not. Priority mobs are always picked first. A hostile pylon skips its owner, teammates and their summons with friendly fire off. By default one chunk holds up to twelve player-placed pylons.
 
 ## Cost
 

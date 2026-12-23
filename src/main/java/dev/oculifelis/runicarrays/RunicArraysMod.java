@@ -79,6 +79,7 @@ public class RunicArraysMod {
         NeoForge.EVENT_BUS.addListener(this::recordProjectileSpell);
         NeoForge.EVENT_BUS.addListener(this::syncVisuals);
         NeoForge.EVENT_BUS.addListener(ArrayCasterEntity::spareOwnerAndAllies);
+        NeoForge.EVENT_BUS.addListener(ArrayCasterEntity::spareFromEffects);
         if (RAFeatures.POCKET_ARRAYS.on()) {
             NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, PocketArrayItem::restoreCooldown);
             NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, PocketArrayItem::restoreCooldown);
@@ -136,13 +137,14 @@ public class RunicArraysMod {
     }
 
     private void recordProjectileSpell(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide || event.loadedFromDisk() || !(event.getEntity() instanceof Projectile shot)
+        if (event.getLevel().isClientSide || event.loadedFromDisk()) return;
+        ArrayCasterEntity.adopt(event.getEntity());
+        if (!(event.getEntity() instanceof Projectile shot)
                 || shot.getPersistentData().contains("runicarrays_spell")) return;
         ResourceLocation id = null;
         if (shot.getOwner() instanceof ArrayCasterEntity caster) {
             id = caster.castingSpell();
             shot.getPersistentData().putBoolean(WardMirrorBlockEntity.TAG_ARRAY_SHOT, true);
-            if (caster.getOwnerUuid() != null) shot.getPersistentData().putUUID(ArrayCasterEntity.TAG_ARRAY_OWNER, caster.getOwnerUuid());
             if (caster.isAllyCast() && caster.getOwnerUuid() != null) {
                 var owner = event.getLevel().getPlayerByUUID(caster.getOwnerUuid());
                 if (owner != null) shot.setOwner(owner);
