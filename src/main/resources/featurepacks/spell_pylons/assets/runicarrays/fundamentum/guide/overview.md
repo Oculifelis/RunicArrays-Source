@@ -22,6 +22,7 @@ Check the well balance and the tether first. A working link can still lead to an
 
 - A [relay](runicarrays:chain_relay) triggers a second volley.
 - A [mirror](runicarrays:ward_mirror) turns a projectile around a corner.
+- An [Array Keystone](runicarrays:grand_array) joins circles into one Grand Array.
 - A [Pocket Folding Array](runicarrays:pocket_array) takes a working layout into the field.
 
 See the [well](runicarrays:arcane_well) for fuel, the [wand](runicarrays:attuning_wand) for link order and the [circle](runicarrays:spell_circle_node) for trigger modes.

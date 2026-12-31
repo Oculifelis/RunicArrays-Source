@@ -1,0 +1,14 @@
+{
+  "circles": 3,
+  "min_radius": 3,
+  "max_radius": 8,
+  "tolerance": 0.8,
+  "pattern": "focus",
+  "casts": 6,
+  "spread": 0,
+  "fire_ticks": 30,
+  "spell_power": 1.5,
+  "mana_multiplier": 4,
+  "charge_ticks": 80,
+  "cooldown_ticks": 1200
+}

@@ -19,7 +19,7 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
-    // Fundamentum, the shared core mod. Required dependency: the guide pages use its guide. Its Maven folder comes from
+    // Fundamentum, the shared core mod. Optional: it only shows the guide book. Its Maven folder comes from
     // -Pfundamentum_repo=<path>, a Fundamentum checkout beside this one, or the local Maven cache.
     def fundamentumRepo = findProperty('fundamentum_repo') ?: ["$rootDir/../Fundamentum/repo", "$rootDir/../../Fundamentum/repo"].find { file(it).exists() }
     if (fundamentumRepo) maven { url = uri(fundamentumRepo); content { includeGroup 'com.fundamentum' } }
@@ -39,14 +39,15 @@ sourceSets {
 
 dependencies {
     compileOnly 'maven.modrinth:jade:15.10.6+neoforge'
-    implementation "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
+    // -PnoFundamentum starts the game without it
+    if (!project.hasProperty('noFundamentum')) runtimeOnly "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
     implementation "io.redspace:irons_spellbooks:1.21.1-3.16.4"
     implementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3"
     implementation "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1"
     runtimeOnly    "dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1"
     runtimeOnly    "io.redspace:irons_lib:1.21.1-2.4.0"
 
-    gametestImplementation "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
+    gametestCompileOnly "com.fundamentum:fundamentum-neoforge:${fundamentum_version}"
     gametestImplementation "io.redspace:irons_spellbooks:1.21.1-3.16.4"
     gametestImplementation "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3"
     gametestImplementation "top.theillusivec4.curios:curios-neoforge:9.6.0+1.21.1"
@@ -93,6 +94,7 @@ neoForge {
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
             jvmArgument '-Xmx3G'
+            if (project.hasProperty('noFundamentum')) systemProperty 'runicarrays.expectNoFundamentum', 'true'
         }
     }
     mods {
@@ -107,6 +109,7 @@ neoForge {
 
 neoForge.addModdingDependenciesTo(sourceSets.gametest)
 neoForge.runs.client.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
+neoForge.runs.server.loadedMods = [neoForge.mods.runicarrays]
 neoForge.runs.gameTestServer.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
 neoForge.runs.gameTestServerOff.loadedMods = [neoForge.mods.runicarrays, neoForge.mods.runicarrays_test]
 
@@ -125,6 +128,7 @@ wardMirrors = ${v('wardMirrors')}
 arcaneWells = ${v('arcaneWells')}
 chainRelays = ${v('chainRelays')}
 pocketArrays = ${v('pocketArrays')}
+grandArrays = ${v('grandArrays')}
 materialPacks = ${v('materialPacks')}
 
 [compat]

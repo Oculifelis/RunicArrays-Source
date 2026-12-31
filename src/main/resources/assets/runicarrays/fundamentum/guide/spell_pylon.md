@@ -32,6 +32,10 @@ A chain pulse makes a pylon cast at once. With no target in range it holds the s
 
 A pylon fires at targets it can see. A wall in the way blocks it, but a [Ward Mirror](runicarrays:ward_mirror) does not. Priority mobs are always picked first. A hostile pylon skips its owner, teammates and their summons with friendly fire off. By default one chunk holds up to twelve player-placed pylons.
 
+## Held spells
+
+Fire Breath, Cone of Cold, Poison Breath, Electrocute, Dragon Breath, Blaze Storm and Starfall burn for as long as a target is in range and in sight. The pylon turns with its target and stops when nothing is left. The breath spells and Electrocute reach 8 blocks, Blaze Storm 20 and Starfall 24. They drain mana every half second and stop when neither the well nor the owner can pay. By default up to six held spells can burn within 16 blocks of each other.
+
 ## Cost
 
 Each cast costs 1.25 times the spell's normal mana, and the cooldown is 1.25 times as long. If the well runs dry, the pylon draws on its owner's own mana while the owner is within 24 blocks. With neither, it stops.

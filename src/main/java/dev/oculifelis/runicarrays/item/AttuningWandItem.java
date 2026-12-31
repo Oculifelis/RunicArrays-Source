@@ -1,9 +1,11 @@
 package dev.oculifelis.runicarrays.item;
 
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
+import dev.oculifelis.runicarrays.block.entity.ArrayKeystoneBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import dev.oculifelis.runicarrays.block.entity.IChainTriggerable;
+import dev.oculifelis.runicarrays.block.entity.LinkedArrayBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellPylonBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
@@ -73,6 +75,8 @@ public class AttuningWandItem extends Item {
             int range = RAConfig.WELL_LINK_RANGE.get();
             if (source.distSqr(clicked) <= (double) range * range && !level.isClientSide) {
                 BlockEntity srcBe = level.isLoaded(source) ? level.getBlockEntity(source) : null;
+                if ((srcBe instanceof LinkedArrayBlockEntity src && src.hasPendingLinkMove())
+                        || (be instanceof LinkedArrayBlockEntity dest && dest.hasPendingLinkMove())) return InteractionResult.FAIL;
                 // A well link changes the clicked device; a chain link changes the source caster or relay
                 if (!DeviceAccess.mayChange(level, ownerOf(srcBe instanceof ArcaneWellBlockEntity ? be : srcBe), player)) {
                     return InteractionResult.FAIL;
@@ -84,7 +88,12 @@ public class AttuningWandItem extends Item {
                     return InteractionResult.SUCCESS;
                 }
                 // A well link also spends the well's mana, so the well's owner must allow it too
-                if (srcBe instanceof ArcaneWellBlockEntity srcWell && !DeviceAccess.mayChange(level, srcWell.getOwnerUuid(), player)) {
+                if (srcBe instanceof ArcaneWellBlockEntity srcWell && !DeviceAccess.mayChange(level, srcWell.getLockOwner(), player)) {
+                    return InteractionResult.FAIL;
+                }
+                // A chain link lets the source set off the clicked device, so its owner must allow that too
+                if (!(srcBe instanceof ArcaneWellBlockEntity) && srcBe != null && be instanceof IChainTriggerable
+                        && !DeviceAccess.mayChange(level, ownerOf(be), player)) {
                     return InteractionResult.FAIL;
                 }
                 if (srcBe instanceof ArcaneWellBlockEntity well) {
@@ -92,6 +101,7 @@ public class AttuningWandItem extends Item {
                     else if (be instanceof SpellCircleNodeBlockEntity c) { c.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
                     else if (be instanceof ChainRelayBlockEntity r) { r.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
                     else if (be instanceof WardMirrorBlockEntity m) { m.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
+                    else if (be instanceof ArrayKeystoneBlockEntity k) { k.setLinkedWellPos(source.immutable()); well.addLinkedNode(clicked); }
                     else return InteractionResult.PASS;
                     player.displayClientMessage(Component.translatable("message.runicarrays.wand_linked_well"), true);
                     level.playSound(null, clicked, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7f, 1.6f);
@@ -137,6 +147,7 @@ public class AttuningWandItem extends Item {
             else if (be instanceof SpellCircleNodeBlockEntity c && source.equals(c.getLinkedWellPos())) c.setLinkedWellPos(null);
             else if (be instanceof ChainRelayBlockEntity r && source.equals(r.getLinkedWellPos())) r.setLinkedWellPos(null);
             else if (be instanceof WardMirrorBlockEntity m && source.equals(m.getLinkedWellPos())) m.setLinkedWellPos(null);
+            else if (be instanceof ArrayKeystoneBlockEntity k && source.equals(k.getLinkedWellPos())) k.setLinkedWellPos(null);
             else return false;
             well.removeLinkedNode(clicked);
             return true;
@@ -150,10 +161,11 @@ public class AttuningWandItem extends Item {
 
     @Nullable
     private static UUID ownerOf(@Nullable BlockEntity be) {
-        if (be instanceof SpellPylonBlockEntity p) return p.getOwnerUuid();
-        if (be instanceof SpellCircleNodeBlockEntity c) return c.getOwnerUuid();
+        if (be instanceof SpellPylonBlockEntity p) return p.getLockOwner();
+        if (be instanceof SpellCircleNodeBlockEntity c) return c.getLockOwner();
         if (be instanceof WardMirrorBlockEntity m) return m.getOwnerUuid();
         if (be instanceof ChainRelayBlockEntity r) return r.getOwnerUuid();
+        if (be instanceof ArrayKeystoneBlockEntity k) return k.getLockOwner();
         return null;
     }
 

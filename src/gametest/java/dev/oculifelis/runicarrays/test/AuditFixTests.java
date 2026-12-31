@@ -11,6 +11,7 @@ import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
 import dev.oculifelis.runicarrays.registry.RABlocks;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -135,6 +137,83 @@ public class AuditFixTests {
         h.succeed();
     }
 
+    /**
+     * Whatever a datapack puts in prism_interceptable, a Split lens never copies a shot that could hand back an item:
+     * a modded projectile of any registered type is only turned, and so is an Iron's shot with an item in its data.
+     */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void splitLensNeverCopiesCarriedItems(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
+        ServerLevel sl = h.getLevel();
+        BlockPos wellPos = new BlockPos(2, 2, 5);
+        BlockPos mirrorPos = new BlockPos(2, 2, 2);
+        h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
+        h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
+        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
+        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
+        mirror.setLinkedWellPos(h.absolutePos(wellPos));
+        mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
+        Vec3 c = Vec3.atCenterOf(h.absolutePos(mirrorPos));
+        AABB area = new AABB(h.absolutePos(mirrorPos)).inflate(4);
+        int modded = 0;
+        for (EntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
+            if (EntityType.getKey(type).getNamespace().equals("minecraft")) continue;
+            net.minecraft.world.entity.Entity made;
+            try {
+                made = type.create(sl);
+            } catch (RuntimeException e) {
+                continue; // a type that cannot be made without its shooter cannot be copied either
+            }
+            if (!(made instanceof Projectile shot)) continue;
+            boolean magic = shot instanceof AbstractMagicProjectile;
+            if (magic) shot.getPersistentData().put("held", new ItemStack(Items.DIAMOND).save(sl.registryAccess()));
+            else modded++;
+            well.addMana(500f);
+            shot.setPos(c.x, c.y, c.z);
+            shot.setDeltaMovement(new Vec3(1, 0, 0));
+            h.assertTrue(mirror.interceptProjectile(sl, shot), "The mirror must still turn " + EntityType.getKey(type));
+            // The shot itself was never added to the level, so anything found here is a copy.
+            List<Projectile> copies = sl.getEntitiesOfClass(Projectile.class, area);
+            h.assertTrue(copies.isEmpty(), "A Split lens copied " + EntityType.getKey(type) + " with its item");
+            shot.discard();
+        }
+        h.assertTrue(modded > 0, "No modded projectile was there to try");
+        h.succeed();
+    }
+
+    /** A modded thrown weapon meets a Split lens: it is turned for the Redirect price, and its item still exists once. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void splitLensLeavesOneCarriedItem(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.WARD_MIRRORS, RAFeatures.ARCANE_WELLS)) return;
+        ServerLevel sl = h.getLevel();
+        BlockPos wellPos = new BlockPos(2, 2, 5);
+        BlockPos mirrorPos = new BlockPos(2, 2, 2);
+        h.setBlock(wellPos, RABlocks.ARCANE_WELL.get());
+        h.setBlock(mirrorPos, RABlocks.WARD_MIRROR.get());
+        ArcaneWellBlockEntity well = h.getBlockEntity(wellPos);
+        WardMirrorBlockEntity mirror = h.getBlockEntity(mirrorPos);
+        well.addMana(500f);
+        mirror.setLinkedWellPos(h.absolutePos(wellPos));
+        mirror.setLensMode(WardMirrorBlockEntity.LensMode.SPLIT);
+        AABB area = new AABB(h.absolutePos(mirrorPos)).inflate(4);
+        CarrierShot shot = CarrierShot.type.create(sl);
+        shot.carried = new ItemStack(Items.HEART_OF_THE_SEA);
+        Vec3 c = Vec3.atCenterOf(h.absolutePos(mirrorPos));
+        shot.setPos(c.x, c.y, c.z);
+        shot.setDeltaMovement(new Vec3(1, 0, 0));
+        sl.addFreshEntity(shot);
+        h.assertTrue(CarrierShot.count(sl, area, Items.HEART_OF_THE_SEA) == 1, "The test must start with one item");
+        h.assertTrue(mirror.interceptProjectile(sl, shot), "The mirror must still turn the shot");
+        h.assertTrue(shot.position().distanceTo(c) > 0.5, "The shot must leave from the mirror's face");
+        h.assertTrue(Math.abs(well.getStoredMana() - 490f) < 0.01f, "The shot must pay the Redirect price; well " + well.getStoredMana());
+        int held = CarrierShot.count(sl, area, Items.HEART_OF_THE_SEA);
+        h.assertTrue(held == 1, "After the Split lens " + held + " of the carried item exist");
+        CarrierShot.landAll(sl, area);
+        int dropped = CarrierShot.count(sl, area, Items.HEART_OF_THE_SEA);
+        h.assertTrue(dropped == 1, "After landing " + dropped + " of the carried item exist");
+        h.succeed();
+    }
+
     /** Arrows from a datapack tag follow the 60% Split rule. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void splitArrowsTakeSixtyPercent(GameTestHelper h) {
@@ -175,10 +254,10 @@ public class AuditFixTests {
         var player = h.makeMockPlayer(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
         h.useBlock(mirrorPos, player);
-        h.assertTrue(mirror.getYawStep() == 0, "A held item must not turn the mirror");
+        h.assertTrue(mirror.getAimYaw() == 0, "A held item must not turn the mirror");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         h.useBlock(mirrorPos, player);
-        h.assertTrue(mirror.getYawStep() == 1, "An empty hand must turn the mirror");
+        h.assertTrue(mirror.getAimYaw() == 45, "An empty hand must turn the mirror");
         h.succeed();
     }
 
@@ -220,6 +299,52 @@ public class AuditFixTests {
             h.assertTrue(!ArrayCasterEntity.pvpForbids(sl, owner, other), "With PvP on a player can be hit");
         } finally {
             sl.getServer().setPvpAllowed(was);
+        }
+        h.succeed();
+    }
+
+    /** A monster that joins the world while an array casts is nobody's: only what the spell made carries the owner. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void wildMonstersAreNotAdopted(GameTestHelper h) {
+        ServerLevel sl = h.getLevel();
+        Vec3 c = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 2, 3)));
+        var wild = EntityType.SILVERFISH.create(sl);
+        var cloud = EntityType.AREA_EFFECT_CLOUD.create(sl);
+        wild.setNoAi(true);
+        wild.setPos(c);
+        cloud.setPos(c);
+        AbstractSpell spell = new AbstractSpell() {
+            @Override public ResourceLocation getSpellResource() { return ResourceLocation.fromNamespaceAndPath("runicarrays_test", "bystander"); }
+            @Override public io.redspace.ironsspellbooks.api.config.DefaultConfig getDefaultConfig() {
+                return new io.redspace.ironsspellbooks.api.config.DefaultConfig();
+            }
+            @Override public io.redspace.ironsspellbooks.api.spells.CastType getCastType() {
+                return io.redspace.ironsspellbooks.api.spells.CastType.INSTANT;
+            }
+            @Override public boolean checkPreCastConditions(Level level, int spellLevel, net.minecraft.world.entity.LivingEntity entity,
+                    io.redspace.ironsspellbooks.api.magic.MagicData data) { return true; }
+            @Override public int getManaCost(int level) { return 1; }
+            @Override public void onServerPreCast(Level level, int spellLevel, net.minecraft.world.entity.LivingEntity entity,
+                    io.redspace.ironsspellbooks.api.magic.MagicData data) {}
+            @Override public void onCast(Level level, int spellLevel, net.minecraft.world.entity.LivingEntity entity,
+                    io.redspace.ironsspellbooks.api.spells.CastSource source, io.redspace.ironsspellbooks.api.magic.MagicData data) {
+                level.addFreshEntity(wild);
+                level.addFreshEntity(cloud);
+            }
+            @Override public void onServerCastComplete(Level level, int spellLevel, net.minecraft.world.entity.LivingEntity entity,
+                    io.redspace.ironsspellbooks.api.magic.MagicData data, boolean cancelled) {}
+        };
+        ArrayCasterEntity caster = dev.oculifelis.runicarrays.registry.RAEntities.ARRAY_CASTER.get().create(sl);
+        caster.setOwnerUuid(UUID.randomUUID());
+        try {
+            h.assertTrue(caster.castAt(sl, c.add(0, 1, 0), new Vec3(1, 0, 0), spell, 1, null), "The test spell must cast");
+            h.assertTrue(cloud.getPersistentData().hasUUID(ArrayCasterEntity.TAG_ARRAY_OWNER), "What the spell made must know its owner");
+            h.assertTrue(!wild.getPersistentData().hasUUID(ArrayCasterEntity.TAG_ARRAY_OWNER),
+                    "A silverfish that crawled out of a victim must not carry the array's owner");
+        } finally {
+            wild.discard();
+            cloud.discard();
+            caster.discard();
         }
         h.succeed();
     }

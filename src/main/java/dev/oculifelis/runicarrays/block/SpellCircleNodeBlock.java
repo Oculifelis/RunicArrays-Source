@@ -17,7 +17,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -32,7 +34,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class SpellCircleNodeBlock extends BaseEntityBlock {
+public class SpellCircleNodeBlock extends LinkedArrayBlock {
     public static final MapCodec<SpellCircleNodeBlock> CODEC = simpleCodec(SpellCircleNodeBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     /** Shift-placed: the node hovers instead of standing on its surface. */
@@ -70,13 +72,14 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
 
     public SpellCircleNodeBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(FLOATING, false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP).setValue(FLOATING, false));
     }
 
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        super.createBlockStateDefinition(builder);
         builder.add(FACING, FLOATING);
     }
 
@@ -84,6 +87,17 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
     @Nullable
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return defaultBlockState().setValue(FACING, ctx.getClickedFace()).setValue(FLOATING, ctx.isSecondaryUseActive());
+    }
+
+    /** A circle on a wall keeps to its wall when a structure is placed turned or mirrored. */
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return super.rotate(state, rotation).setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return super.mirror(state, mirror).setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
@@ -133,6 +147,8 @@ public class SpellCircleNodeBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SpellCircleNodeBlockEntity be) {
+            be.stopBurning();
+            be.leaveArray();
             if (!be.getStoredScroll().isEmpty()) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, be.getStoredScroll());
             }

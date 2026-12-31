@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.entity.WardMirrorBlockEntity;
 import dev.oculifelis.runicarrays.client.renderer.ArcaneWellBER;
+import dev.oculifelis.runicarrays.client.renderer.ArrayKeystoneBER;
 import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.client.renderer.ChainRelayBER;
 import dev.oculifelis.runicarrays.client.renderer.PocketArrayMarkerBER;
@@ -44,6 +45,11 @@ public final class RAClientEvents {
         if (RABlockEntities.ARCANE_WELL.isBound()) event.registerBlockEntityRenderer(RABlockEntities.ARCANE_WELL.get(), ArcaneWellBER::new);
         if (RABlockEntities.CHAIN_RELAY.isBound()) event.registerBlockEntityRenderer(RABlockEntities.CHAIN_RELAY.get(), ChainRelayBER::new);
         if (RABlockEntities.POCKET_ARRAY_MARKER.isBound()) event.registerBlockEntityRenderer(RABlockEntities.POCKET_ARRAY_MARKER.get(), PocketArrayMarkerBER::new);
+        if (RABlockEntities.ARRAY_KEYSTONE.isBound()) {
+            event.registerBlockEntityRenderer(RABlockEntities.ARRAY_KEYSTONE.get(), ArrayKeystoneBER::new);
+            NeoForge.EVENT_BUS.addListener(ArrayHoldInput::onUse);
+            NeoForge.EVENT_BUS.addListener(ArrayHoldInput::onTick);
+        }
         event.registerEntityRenderer(RAEntities.ARRAY_CASTER.get(), NoopRenderer::new);
         NeoForge.EVENT_BUS.addListener(RAClientEvents::onRenderWorldLast);
     }

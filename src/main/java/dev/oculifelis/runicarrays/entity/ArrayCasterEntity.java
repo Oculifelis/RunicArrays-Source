@@ -5,13 +5,20 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
 import io.redspace.ironsspellbooks.capabilities.magic.TargetEntityCastData;
+import io.redspace.ironsspellbooks.entity.spells.electrocute.ElectrocuteProjectile;
+import io.redspace.ironsspellbooks.spells.EntityCastData;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
+import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +30,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
@@ -65,13 +73,17 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
     public boolean beamFromHand() { return beamFromHand; }
 
     private double spellPowerScale = 1.0;
+    @Nullable
+    private Double baseSpellPower;
 
     /** Scales this proxy's spell power (mirror Split and Overcharge lenses). */
     public void setSpellPowerScale(double scale) {
-        double previous = spellPowerScale;
-        spellPowerScale = scale;
+        spellPowerScale = Double.isFinite(scale) && scale >= 0 ? scale : 0;
         var attr = getAttribute(AttributeRegistry.SPELL_POWER);
-        if (attr != null) attr.setBaseValue(attr.getBaseValue() * scale / previous);
+        if (attr != null) {
+            if (baseSpellPower == null) baseSpellPower = attr.getBaseValue();
+            attr.setBaseValue(baseSpellPower * spellPowerScale);
+        }
     }
 
     public double spellPowerScale() { return spellPowerScale; }
@@ -160,6 +172,12 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         }
     }
 
+    /** Zombies called for help and silverfish that crawl out of a victim join during the cast, but the spell did not make them. */
+    private static boolean wildMonster(Entity made) {
+        return made instanceof Enemy && !(made instanceof IMagicSummon)
+                && !(made instanceof OwnableEntity pet && pet.getOwnerUUID() != null);
+    }
+
     /**
      * Called for everything that enters the world: marks what an array cast made with the array's owner, whether it
      * came straight from the cast (fireflies, roots, tentacles) or later from one of its shots (a fire field, a cloud).
@@ -168,7 +186,8 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
      */
     public static void adopt(Entity made) {
         if (made instanceof Player || made instanceof ArrayCasterEntity || made instanceof ItemEntity || made instanceof ExperienceOrb) return;
-        ArrayCasterEntity caster = made instanceof TraceableEntity t && t.getOwner() instanceof ArrayCasterEntity c ? c : casting;
+        ArrayCasterEntity caster = made instanceof TraceableEntity t && t.getOwner() instanceof ArrayCasterEntity c ? c
+                : wildMonster(made) ? null : casting;
         if (caster == null || caster.level() != made.level()) return;
         if (caster.ownerUuid != null) made.getPersistentData().putUUID(TAG_ARRAY_OWNER, caster.ownerUuid);
         if (!caster.allyCast) caster.shots.add(made);
@@ -179,23 +198,180 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         return target != null && ownerUuid != null && (sparesFor(level, ownerUuid, target) || pvpForbids(level, ownerUuid, target));
     }
 
+    // ---- held spells: a pylon or circle keeps this caster alive and burning, see HeldCast
+
+    /** 0 not holding, 1 a flame made of particles, 2 a beam drawn from the cone itself. */
+    private static final EntityDataAccessor<Byte> DATA_HOLD = SynchedEntityData.defineId(ArrayCasterEntity.class, EntityDataSerializers.BYTE);
+    @Nullable
+    private AbstractSpell heldSpell;
+    private int heldLevel;
+    private long heldUntil;
+    /** Client: where the caster appeared, and the angles it is turning to. */
+    @Nullable
+    private Vec3 clientMuzzle;
+    private float clientYaw, clientPitch;
+    private int clientTurn;
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_HOLD, (byte) 0);
+    }
+
+    public boolean isHolding() { return heldSpell != null && !isRemoved(); }
+
+    /** Appears at the muzzle and starts the spell. The caller has paid for the first half second. */
+    public boolean startHolding(ServerLevel level, Vec3 muzzle, Vec3 look, AbstractSpell spell, int spellLevel, @Nullable LivingEntity target) {
+        aim(look);
+        setPos(muzzle.x, muzzle.y - getEyeHeight(), muzzle.z);
+        setTarget(target);
+        setSilent(false);   // the loop sound belongs to a held spell, and it is played again every half second
+        castingSpell = spell.getSpellResource();
+        if (BINARY_FAILURES.contains(castingSpell)) return false;
+        return guarded(() -> {
+            MagicData data = MagicData.getPlayerMagicData(this);
+            data.setMana(1000.0f);
+            if (!spell.checkPreCastConditions(level, spellLevel, this, data) || !level.addFreshEntity(this)) return false;
+            heldSpell = spell;
+            heldLevel = spellLevel;
+            heldUntil = level.getGameTime() + 3;
+            spell.onServerPreCast(level, spellLevel, this, data);
+            beginHold(level, data);
+            return true;
+        });
+    }
+
+    /** Iron's cast runs for a set time. A longer burn is one cast after another, always on a half-second step. */
+    private void beginHold(ServerLevel level, MagicData data) {
+        int time = Math.min(300, Math.max(20, heldSpell.getEffectiveCastTime(heldLevel, this)));
+        data.getSyncedData();
+        data.initiateCast(heldSpell, heldLevel, (time + 9) / 10 * 10, CastSource.MOB, SpellSelectionManager.MAINHAND);
+        heldSpell.onCast(level, heldLevel, this, CastSource.MOB, data);
+        Entity shape = data.getAdditionalCastData() instanceof EntityCastData cone ? cone.getCastingEntity() : null;
+        entityData.set(DATA_HOLD, (byte) (shape instanceof ElectrocuteProjectile ? 2 : 1));
+    }
+
+    /** One tick more: turns, and runs the parts of the spell that act every tick. */
+    public boolean keepHolding(ServerLevel level, Vec3 look, @Nullable LivingEntity target) {
+        if (heldSpell == null) return false;
+        heldUntil = level.getGameTime() + 3;
+        aim(look);
+        setTarget(target);
+        return guarded(() -> {
+            MagicData data = MagicData.getPlayerMagicData(this);
+            data.handleCastDuration();
+            if (data.getCastDurationRemaining() > 0) heldSpell.onServerCastTick(level, heldLevel, this, data);
+            return true;
+        });
+    }
+
+    /** The half-second hit of the spell, or the next cast when this one has run its time. */
+    public boolean burnHeld(ServerLevel level) {
+        if (heldSpell == null) return false;
+        return guarded(() -> {
+            MagicData data = MagicData.getPlayerMagicData(this);
+            if (data.getCastDurationRemaining() > 0) {
+                heldSpell.onCast(level, heldLevel, this, CastSource.MOB, data);
+            } else {
+                heldSpell.onServerCastComplete(level, heldLevel, this, data, false);
+                beginHold(level, data);
+            }
+            return true;
+        });
+    }
+
+    private boolean guarded(java.util.function.BooleanSupplier run) {
+        ArrayCasterEntity outer = casting;
+        casting = this;
+        try {
+            return run.getAsBoolean();
+        } catch (RuntimeException | LinkageError error) {
+            if (error instanceof LinkageError) BINARY_FAILURES.add(castingSpell);
+            discard();
+            if (REPORTED.add(castingSpell)) RunicArraysMod.LOGGER.warn("Array cast failed for {}", castingSpell, error);
+            return false;
+        } finally {
+            casting = outer;
+        }
+    }
+
+    private void aim(Vec3 look) {
+        float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+        float pitch = (float) Math.toDegrees(-Math.asin(Math.max(-1.0, Math.min(1.0, look.y))));
+        setYRot(yaw);
+        setXRot(pitch);
+        yHeadRot = yaw;
+        yBodyRot = yaw;
+        yRotO = yaw;
+        xRotO = pitch;
+    }
+
+    /** However a held caster goes, its flame goes with it. */
+    @Override
+    public void remove(RemovalReason reason) {
+        AbstractSpell spell = heldSpell;
+        heldSpell = null;
+        if (spell != null && !level().isClientSide) {
+            MagicData data = MagicData.getPlayerMagicData(this);
+            try {
+                spell.onServerCastComplete(level(), heldLevel, this, data, true);
+            } catch (RuntimeException | LinkageError error) {
+                if (REPORTED.add(castingSpell)) RunicArraysMod.LOGGER.warn("Array cast failed to end for {}", castingSpell, error);
+            }
+            if (data.getAdditionalCastData() instanceof EntityCastData cone) cone.discardCastingEntity();
+        }
+        super.remove(reason);
+    }
+
+    /** Only the turn matters: a caster never moves, and the client keeps it a little off its real place (see below). */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        clientYaw = yaw;
+        clientPitch = pitch;
+        clientTurn = 3;
+    }
+
+    /**
+     * Client: turns smoothly between the server's updates and moves the flame onto the block. Iron's flames start 1.6
+     * blocks in front of the caster, room for a body this caster does not have, and its lightning starts below the eyes.
+     */
+    private void clientHoldTick() {
+        byte hold = entityData.get(DATA_HOLD);
+        if (hold == 0) return;
+        if (clientMuzzle == null) clientMuzzle = position();
+        yRotO = getYRot();
+        xRotO = getXRot();
+        if (clientTurn > 0) {
+            setYRot(getYRot() + net.minecraft.util.Mth.wrapDegrees(clientYaw - getYRot()) / clientTurn);
+            setXRot(getXRot() + (clientPitch - getXRot()) / clientTurn);
+            clientTurn--;
+        }
+        Vec3 at = hold == 2 ? clientMuzzle.add(0, 0.38, 0) : clientMuzzle.subtract(getLookAngle().scale(1.3));
+        xo = xOld = getX();
+        yo = yOld = getY();
+        zo = zOld = getZ();
+        setPos(at);
+    }
+
     @Override
     public void tick() {
-        if (!level().isClientSide) {
-            lifeTicks--;
-            if (lifeTicks <= 0) {
-                shots.removeIf(Entity::isRemoved);
-                if (shots.isEmpty() || tickCount > LONGEST_HOLD) discard();
-            }
+        if (level().isClientSide) {
+            clientHoldTick();
+            return;
+        }
+        if (heldSpell != null) {
+            if (level().getGameTime() > heldUntil) discard();   // the block is gone, unloaded or switched off
+            return;
+        }
+        if (--lifeTicks <= 0) {
+            shots.removeIf(Entity::isRemoved);
+            if (shots.isEmpty() || tickCount > LONGEST_HOLD) discard();
         }
     }
 
     /** The block and its shots decide when a caster goes, not the distance to the nearest player. */
     @Override
     public void checkDespawn() {}
-
-    @Override
-    public boolean isIgnoringBlockTriggers() { return true; }
 
     /** The array's owner, the owner's teammates and pets, and with PvP off every player, are allies of its proxy caster. */
     @Override
@@ -309,6 +485,9 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
 
     @Override
     public boolean isPushable() { return false; }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() { return true; }
 
     @Override
     public boolean hurt(DamageSource source, float amount) { return false; }

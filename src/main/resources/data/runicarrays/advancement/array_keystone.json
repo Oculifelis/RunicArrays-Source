@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "grand_arrays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_circles"
+    }
+  ],
+  "display": {
+    "icon": {
+      "id": "runicarrays:array_keystone"
+    },
+    "title": {
+      "translate": "advancement.runicarrays.array_keystone.title"
+    },
+    "description": {
+      "translate": "advancement.runicarrays.array_keystone.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "runicarrays:array_keystone"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "runicarrays:root"
+}

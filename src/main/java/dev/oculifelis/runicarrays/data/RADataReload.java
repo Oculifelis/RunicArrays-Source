@@ -25,9 +25,11 @@ import net.neoforged.fml.ModList;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -84,6 +86,13 @@ public final class RADataReload {
     private static final Map<String, WellFuel> WELL_FUEL_MAP = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Float> WELL_TRICKLE_MAP = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Float> MIRROR_BEAM_MAP = new LinkedHashMap<>();
+
+    private static final Map<ResourceLocation, HeldSpell> HELD_SPELL_MAP = new LinkedHashMap<>();
+
+    /** What a held spell costs while it burns, and how far away a pylon looks for a target to burn. */
+    public record HeldSpell(float manaPerSecond, float manaPerLevel, float range) {
+        public float perSecond(int level) { return Math.max(0f, manaPerSecond + manaPerLevel * (Math.max(1, level) - 1)); }
+    }
 
     /** Mana one item gives a well; remainder is handed back (a glass bottle for potions), or null. */
     public record WellFuel(int mana, @org.jetbrains.annotations.Nullable ResourceLocation remainder) {}
@@ -246,6 +255,73 @@ public final class RADataReload {
         }
     };
 
+    /** Held spells: mana per second at level 1, extra per level, and a pylon's range. A listed spell without a file pays Iron's own price. */
+    public static final SimpleJsonResourceReloadListener HELD_SPELLS = new SimpleJsonResourceReloadListener(GSON, "runicarrays/held_spells") {
+        @Override
+        protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
+            HELD_SPELL_MAP.clear();
+            for (var entry : packOrder(objects, manager, "runicarrays/held_spells", makeConditionalOps())) {
+                try {
+                    JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "held_spell");
+                    if (!modConditionsMet(obj)) continue;
+                    HELD_SPELL_MAP.put(ResourceLocation.parse(GsonHelper.getAsString(obj, "spell")), new HeldSpell(
+                            Math.max(0f, GsonHelper.getAsFloat(obj, "mana_per_second")),
+                            Math.max(0f, GsonHelper.getAsFloat(obj, "mana_per_second_per_level", 0f)),
+                            Math.min(48f, Math.max(1f, GsonHelper.getAsFloat(obj, "range", 8f)))));
+                } catch (Exception e) {
+                    RunicArraysMod.LOGGER.warn("Skipping invalid held spell {}: {}", entry.getKey(), e.getMessage());
+                }
+            }
+        }
+    };
+
+    private static final Map<ResourceLocation, GrandShape> GRAND_SHAPE_MAP = new LinkedHashMap<>();
+    private static List<GrandShape> grandShapes = List.of();
+
+    /** Grand Array shapes by file name. A file with "disabled": true takes a shipped shape out. */
+    public static final SimpleJsonResourceReloadListener GRAND_ARRAYS = new SimpleJsonResourceReloadListener(GSON, "runicarrays/grand_arrays") {
+        @Override
+        protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
+            GRAND_SHAPE_MAP.clear();
+            for (var entry : packOrder(objects, manager, "runicarrays/grand_arrays", makeConditionalOps())) {
+                try {
+                    JsonObject obj = GsonHelper.convertToJsonObject(entry.getValue(), "grand_array");
+                    if (!modConditionsMet(obj) || GsonHelper.getAsBoolean(obj, "disabled", false)) continue;
+                    double min = clamp(GsonHelper.getAsDouble(obj, "min_radius", 3), 2, 12);
+                    GRAND_SHAPE_MAP.put(entry.getKey(), new GrandShape(entry.getKey(),
+                            (int) clamp(GsonHelper.getAsInt(obj, "circles"), 3, 12),
+                            min, clamp(GsonHelper.getAsDouble(obj, "max_radius", 8), min, 12),
+                            clamp(GsonHelper.getAsDouble(obj, "tolerance", 0.8), 0.1, 2),
+                            GrandShape.Pattern.of(GsonHelper.getAsString(obj, "pattern")),
+                            (int) clamp(GsonHelper.getAsInt(obj, "casts"), 1, 64),
+                            clamp(GsonHelper.getAsDouble(obj, "spread", 0), 0, 32),
+                            (int) clamp(GsonHelper.getAsInt(obj, "fire_ticks", 20), 1, 1200),
+                            clamp(GsonHelper.getAsDouble(obj, "spell_power", 1), 0.05, 20),
+                            (float) clamp(GsonHelper.getAsDouble(obj, "mana_multiplier", 3), 0, 1000),
+                            (int) clamp(GsonHelper.getAsInt(obj, "charge_ticks", 100), 10, 12000),
+                            (int) clamp(GsonHelper.getAsInt(obj, "cooldown_ticks", 1200), 20, 1728000)));
+                } catch (Exception e) {
+                    RunicArraysMod.LOGGER.warn("Skipping invalid grand array {}: {}", entry.getKey(), e.getMessage());
+                }
+            }
+            // Most circles first, so six circles are a hexagon and not one of the triangles inside it
+            grandShapes = GRAND_SHAPE_MAP.values().stream().sorted(Comparator.comparingInt(GrandShape::circles).reversed()).toList();
+        }
+    };
+
+    private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    public static List<GrandShape> grandShapes() { return grandShapes; }
+
+    @org.jetbrains.annotations.Nullable
+    public static GrandShape grandShape(@org.jetbrains.annotations.Nullable ResourceLocation id) { return id == null ? null : GRAND_SHAPE_MAP.get(id); }
+
+    /** The held spell's row, or Iron's own price (it charges a held spell twice a second) with a reach of 8 blocks. */
+    public static HeldSpell heldSpell(AbstractSpell spell) {
+        HeldSpell row = HELD_SPELL_MAP.get(spell.getSpellResource());
+        return row != null ? row : new HeldSpell(spell.getManaCost(1) * 2f, Math.max(0, spell.getManaCost(2) - spell.getManaCost(1)) * 2f, 8f);
+    }
+
     /** Instant ray spells a Ward Mirror turns, with the ray's reach in blocks. A range of 0 removes a spell. */
     public static final SimpleJsonResourceReloadListener MIRROR_BEAMS = new SimpleJsonResourceReloadListener(GSON, "runicarrays/mirror_beams") {
         @Override
@@ -363,7 +439,10 @@ public final class RADataReload {
     private static volatile VisualSettings clientVisuals = new VisualSettings(Map.copyOf(SCHOOL_STYLE_MAP), VfxPalette.DEFAULT,
             Set.copyOf(WELL_FUEL_MAP.keySet()));
 
-    public static VisualSettings serverVisuals() { return new VisualSettings(SCHOOL_STYLE_MAP, palette, WELL_FUEL_MAP.keySet()); }
+    public static VisualSettings serverVisuals() {
+        return new VisualSettings(Collections.unmodifiableMap(new LinkedHashMap<>(SCHOOL_STYLE_MAP)), palette,
+                Collections.unmodifiableSet(new LinkedHashSet<>(WELL_FUEL_MAP.keySet())));
+    }
 
     /** Client: whether the server counts this item as well fuel (from the fuel list it sent at login and reload). */
     public static boolean clientIsWellFuel(ItemStack stack) {

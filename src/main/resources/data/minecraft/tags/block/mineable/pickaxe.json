@@ -20,6 +20,10 @@
     {
       "id": "runicarrays:chain_relay",
       "required": false
+    },
+    {
+      "id": "runicarrays:array_keystone",
+      "required": false
     }
   ]
 }

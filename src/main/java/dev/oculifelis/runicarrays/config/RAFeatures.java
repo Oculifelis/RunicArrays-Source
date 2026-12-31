@@ -15,6 +15,7 @@ public enum RAFeatures {
     ARCANE_WELLS("arcane_wells", RAConfig.ARCANE_WELLS),
     CHAIN_RELAYS("chain_relays", RAConfig.CHAIN_RELAYS),
     POCKET_ARRAYS("pocket_arrays", RAConfig.POCKET_ARRAYS),
+    GRAND_ARRAYS("grand_arrays", RAConfig.GRAND_ARRAYS),
     MATERIAL_PACKS("material_packs", RAConfig.MATERIAL_PACKS),
     JADE("jade", RAConfig.JADE_COMPAT);
 

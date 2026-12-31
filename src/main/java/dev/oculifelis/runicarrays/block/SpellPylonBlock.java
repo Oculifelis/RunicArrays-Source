@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class SpellPylonBlock extends BaseEntityBlock {
+public class SpellPylonBlock extends LinkedArrayBlock {
     public static final MapCodec<SpellPylonBlock> CODEC = simpleCodec(SpellPylonBlock::new);
     private static final VoxelShape SHAPE = Shapes.or(Block.box(2, 0, 2, 14, 3, 14), Block.box(4, 3, 4, 12, 16, 12));
 
@@ -90,6 +90,7 @@ public class SpellPylonBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof SpellPylonBlockEntity be) {
+            be.stopBurning();
             if (!be.getStoredScroll().isEmpty()) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, be.getStoredScroll());
             }

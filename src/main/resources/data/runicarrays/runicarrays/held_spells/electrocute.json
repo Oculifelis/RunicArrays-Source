@@ -1,0 +1,6 @@
+{
+  "spell": "irons_spellbooks:electrocute",
+  "mana_per_second": 6,
+  "mana_per_second_per_level": 2,
+  "range": 8
+}

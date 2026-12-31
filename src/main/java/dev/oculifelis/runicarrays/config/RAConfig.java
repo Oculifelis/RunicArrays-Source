@@ -1,5 +1,6 @@
 package dev.oculifelis.runicarrays.config;
 
+import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import java.util.function.Predicate;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -23,7 +24,12 @@ public final class RAConfig {
     public static final ModConfigSpec.ConfigValue<Boolean> OWNER_MANA_FALLBACK;
     public static final ModConfigSpec.IntValue OWNER_MANA_RANGE;
     public static final ModConfigSpec.ConfigValue<Boolean> MIRROR_BEAMS;
-    public static final ModConfigSpec.ConfigValue<Boolean> OWNER_ONLY_DEVICES;
+    public static final ModConfigSpec.EnumValue<DeviceAccess.Access> DEVICE_ACCESS;
+    public static final ModConfigSpec.ConfigValue<Boolean> STRIDE_MODE;
+    public static final ModConfigSpec.ConfigValue<Boolean> HELD_CASTS;
+    public static final ModConfigSpec.IntValue HELD_CASTS_PER_AREA;
+    public static final ModConfigSpec.IntValue GRAND_ARRAY_MAX_CASTS;
+    public static final ModConfigSpec.IntValue GRAND_ARRAY_RANGE;
 
     public static final ModConfigSpec.DoubleValue CIRCLE_BLOOM_OPACITY;
     public static final ModConfigSpec.ConfigValue<Boolean> RENDER_IDLE_TETHERS;
@@ -39,6 +45,7 @@ public final class RAConfig {
     public static final ModConfigSpec.ConfigValue<Boolean> ARCANE_WELLS;
     public static final ModConfigSpec.ConfigValue<Boolean> CHAIN_RELAYS;
     public static final ModConfigSpec.ConfigValue<Boolean> POCKET_ARRAYS;
+    public static final ModConfigSpec.ConfigValue<Boolean> GRAND_ARRAYS;
     public static final ModConfigSpec.ConfigValue<Boolean> MATERIAL_PACKS;
     public static final ModConfigSpec.ConfigValue<Boolean> JADE_COMPAT;
 
@@ -64,6 +71,8 @@ public final class RAConfig {
                 .define("chainRelays", true, ON_OFF);
         POCKET_ARRAYS = features.comment("The Pocket Folding Array, which saves spells from a built chain and sets them down anywhere.")
                 .define("pocketArrays", true, ON_OFF);
+        GRAND_ARRAYS = features.comment("The Array Keystone, which joins Inscribed Spell Circles into one Grand Array. It needs spellCircles on too.")
+                .define("grandArrays", true, ON_OFF);
         MATERIAL_PACKS = features.comment("The bundled material resource packs (Wizard's Tower, Arcane Anvil, Gilded Basalt, Inscriber's Workshop,",
                         "Ember Forge, Druid's Grove and Stormspire) in the resource pack list. Client side.")
                 .define("materialPacks", true, ON_OFF);
@@ -102,8 +111,21 @@ public final class RAConfig {
                 .defineInRange("ownerManaRange", 24, 1, 256);
         MIRROR_BEAMS = server.comment("Ward Mirrors turn instant ray spells listed in runicarrays/mirror_beams.")
                 .define("mirrorBeams", true, ON_OFF);
-        OWNER_ONLY_DEVICES = server.comment("Only the owner, the owner's teammates and operators can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. Off lets anyone do so.")
-                .define("ownerOnlyDevices", false, ON_OFF);
+        DEVICE_ACCESS = server.comment("Who can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. OWNER is the player who placed it. TEAM adds that player's scoreboard team. EVERYONE lets anyone. Operators always can, and a block with no saved owner is open to everyone.")
+                .defineEnum("deviceAccess", DeviceAccess.Access.TEAM);
+        STRIDE_MODE = server.comment("Spell Circles have a Stride mode: the player who steps on one casts its movement or self spell, paid by the linked well.",
+                        "The spells are listed in the spell tag runicarrays:array_stride_spells. Sneaking players are skipped.",
+                        "After a cast the circle works for the same player again when the spell's own cooldown is over.")
+                .define("strideMode", true, ON_OFF);
+        HELD_CASTS = server.comment("Spell Pylons and Spell Circles can keep a held spell such as Fire Breath burning. Their well drains the whole time.",
+                        "The spells are listed in the spell tag runicarrays:array_held_spells, their mana and range in runicarrays/held_spells.")
+                .define("heldCasts", true, ON_OFF);
+        HELD_CASTS_PER_AREA = server.comment("Most held spells that can burn at once within 16 blocks of each other. Lower it if many flames cost too many frames.")
+                .defineInRange("heldCastsPerArea", 6, 1, 64);
+        GRAND_ARRAY_MAX_CASTS = server.comment("Most casts one Grand Array makes per firing, whatever its shape file says.")
+                .defineInRange("grandArrayMaxCasts", 12, 1, 64);
+        GRAND_ARRAY_RANGE = server.comment("How far from the Array Keystone a Grand Array can strike, in blocks. It never reaches into unloaded ground.")
+                .defineInRange("grandArrayRange", 48, 8, 96);
         server.pop();
         SERVER_SPEC = server.build();
 
@@ -115,8 +137,8 @@ public final class RAConfig {
                 .define("renderIdleTethers", true, ON_OFF);
         GLOWING_CRYSTALS = client.comment("Floating crystals, mirror rings, relay pips and pocket array markers light themselves. Off: they take the light around the block.")
                 .define("glowingCrystals", true, ON_OFF);
-        PARTICLE_DENSITY = client.comment("Multiplies how many beads travel along mana and chain tethers. 0 hides them.",
-                        "Particles from spells and from filling a well follow the game's own Particles setting.")
+        PARTICLE_DENSITY = client.comment("Multiplies how many bright stretches run along mana and chain tethers. 0 hides them.",
+                        "The game's own Particles setting also applies: half on Decreased, none on Minimal.")
                 .defineInRange("particleDensity", 1.0, 0.0, 2.0);
         client.pop();
         CLIENT_SPEC = client.build();

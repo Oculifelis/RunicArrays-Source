@@ -5,6 +5,7 @@ import dev.oculifelis.runicarrays.data.RADataReload;
 import com.mojang.math.Axis;
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
 import dev.oculifelis.runicarrays.client.RunicVfx;
+import dev.oculifelis.runicarrays.client.StarLine;
 import dev.oculifelis.runicarrays.client.RAPartModels;
 import net.minecraft.client.renderer.Sheets;
 import dev.oculifelis.runicarrays.config.RAConfig;
@@ -45,19 +46,19 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
                     RADataReload.VfxPalette.b(ring), 0.45f + fill * 0.45f);
         }
 
-        // Cyan ribbon from a player channelling their own mana into the well, beads running toward the core.
+        // Star line from a player channelling their own mana into the well, bright stretches running toward the core.
         int channel = be.getClientChannelEntity();
         if (channel >= 0 && be.getLevel().getEntity(channel) instanceof net.minecraft.world.entity.Entity who) {
             Vec3 chest = who.getPosition(partialTick).add(0, who.getBbHeight() * 0.62, 0)
                     .subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
             RADataReload.VfxPalette pal = RADataReload.clientPalette();
             int c = pal.manaTether();
-            RunicVfx.drawTether(pose, buf, chest, new Vec3(0.5, topY, 0.5), 0.25,
+            StarLine.drawTether(pose, buf, chest, new Vec3(0.5, topY, 0.5), 0.25,
                     RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c), RADataReload.VfxPalette.b(c),
-                    0.85f * be.getClientChannelFade(partialTick), pal.tetherWidth() * 1.6f, pal.beadCore(), pal.beadSize() * 1.2f, time * 2.0);
+                    0.85f * be.getClientChannelFade(partialTick), pal.beadCore(), pal.beadSize() * 1.2f, time * 2.0);
         }
 
-        // Curved catenary mana tether ribbons with traveling energy beads to every linked node!
+        // Curved star lines to every linked node
         if (RAConfig.RENDER_IDLE_TETHERS.get()) {
             BlockPos origin = be.getBlockPos();
             Vec3 start = new Vec3(0.5, topY, 0.5);
@@ -65,9 +66,9 @@ public class ArcaneWellBER implements BlockEntityRenderer<ArcaneWellBlockEntity>
             int c = pal.manaTether();
             for (BlockPos target : be.getLinkedNodes()) {
                 Vec3 end = Vec3.atCenterOf(target.subtract(origin)).add(0, 0.35, 0);
-                RunicVfx.drawTether(pose, buf, start, end, 0.45,
+                StarLine.drawTether(pose, buf, start, end, 0.45,
                         RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c), RADataReload.VfxPalette.b(c),
-                        0.35f + fill * 0.38f, pal.tetherWidth() * 1.2f, pal.beadCore(), pal.beadSize(), time);
+                        0.35f + fill * 0.38f, pal.beadCore(), pal.beadSize(), time);
             }
         }
 

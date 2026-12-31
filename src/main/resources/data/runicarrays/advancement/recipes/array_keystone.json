@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "grand_arrays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_circles"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ink": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "irons_spellbooks:rare_ink"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_ink"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "runicarrays:array_keystone"
+    ]
+  }
+}

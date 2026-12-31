@@ -21,7 +21,7 @@ public final class RACreativeTabs {
                     .displayItems((params, output) -> {
                         // switched-off feature groups leave their items unregistered, so only bound ones are listed
                         for (DeferredItem<? extends Item> item : List.of(RAItems.SPELL_PYLON, RAItems.SPELL_CIRCLE_NODE,
-                                RAItems.WARD_MIRROR, RAItems.ARCANE_WELL, RAItems.CHAIN_RELAY, RAItems.ATTUNING_WAND,
+                                RAItems.WARD_MIRROR, RAItems.ARCANE_WELL, RAItems.CHAIN_RELAY, RAItems.ARRAY_KEYSTONE, RAItems.ATTUNING_WAND,
                                 RAItems.REDIRECT_LENS, RAItems.SPLIT_LENS, RAItems.OVERCHARGE_LENS, RAItems.POCKET_ARRAY)) {
                             if (item.isBound()) output.accept(item.get());
                         }

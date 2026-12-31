@@ -30,6 +30,8 @@ public final class RAItems {
             () -> new TooltipBlockItem(RABlocks.ARCANE_WELL.get(), new Item.Properties(), "tooltip.runicarrays.arcane_well"));
     public static final DeferredItem<BlockItem> CHAIN_RELAY = item(RAFeatures.CHAIN_RELAYS, "chain_relay",
             () -> new TooltipBlockItem(RABlocks.CHAIN_RELAY.get(), new Item.Properties(), "tooltip.runicarrays.chain_relay"));
+    public static final DeferredItem<BlockItem> ARRAY_KEYSTONE = item(RAFeatures.GRAND_ARRAYS, "array_keystone",
+            () -> new TooltipBlockItem(RABlocks.ARRAY_KEYSTONE.get(), new Item.Properties(), "tooltip.runicarrays.array_keystone"));
 
     public static final DeferredItem<AttuningWandItem> ATTUNING_WAND =
             ITEMS.register("attuning_wand", () -> new AttuningWandItem(new Item.Properties().stacksTo(1)));

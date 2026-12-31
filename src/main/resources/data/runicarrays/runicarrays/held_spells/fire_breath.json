@@ -1,0 +1,6 @@
+{
+  "spell": "irons_spellbooks:fire_breath",
+  "mana_per_second": 10,
+  "mana_per_second_per_level": 2,
+  "range": 8
+}

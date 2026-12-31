@@ -21,6 +21,8 @@ The Arcane Well holds mana for every caster linked to it. It stores 2000 mana by
 
 For a permanent installation, use Crying Obsidian as the foundation and top up with essence before a long fight. The well stops accepting mana when it reaches capacity. Datapacks can add more fuel items, potions and trickle blocks.
 
+Breaking a well loses the mana stored in it.
+
 ## Links
 
 Link a well to Spell Pylons, Spell Circles, Chain-Cast Relays and Ward Mirrors with the [Attuning Wand](runicarrays:attuning_wand). Linked blocks must be within 16 blocks of the well. Cyan tethers show each link.

@@ -62,13 +62,12 @@ public class PocketArrayMarkerBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, PocketArrayMarkerBlockEntity be) {
         if (!(level instanceof ServerLevel sl)) return;
-        be.ticksRemaining--;
-        be.setChanged();
+        if (--be.ticksRemaining % 20 == 0) be.setChanged();
         if (be.ticksRemaining <= 0 || be.castsRemaining <= 0) {
             sl.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             return;
         }
-        be.castTimer--;
+        if (be.castTimer > 0 && --be.castTimer % 20 == 0) be.setChanged();
         if (be.castTimer <= 0 && be.spellId != null) {
             AbstractSpell spell = SpellRegistry.getSpell(be.spellId);
             if (ArraySpells.pocket(be.spellId)) {
@@ -79,9 +78,15 @@ public class PocketArrayMarkerBlockEntity extends BlockEntity {
                 if (target == null) {
                     // Nothing to cast on: wait and look again instead of spending a cast on empty air.
                     be.castTimer = 10;
+                    be.setChanged();
                     return;
                 }
                 Vec3 dir = target.getEyePosition().subtract(origin);
+                Vec3 feet = ArraySight.underfoot(sl, spell, origin, dir, target);
+                if (feet != null) {
+                    origin = feet;
+                    dir = ArraySight.DOWN;
+                }
                 ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
                 boolean cast = false;
                 if (caster != null) {
@@ -92,11 +97,13 @@ public class PocketArrayMarkerBlockEntity extends BlockEntity {
                 if (!cast) {
                     // The spell refused this target (or could not cast): keep the shot and try again shortly.
                     be.castTimer = 10;
+                    be.setChanged();
                     return;
                 }
             }
             be.castsRemaining--;
             be.castTimer = 60;
+            be.setChanged();
         }
     }
 

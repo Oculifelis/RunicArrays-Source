@@ -2,6 +2,7 @@ package dev.oculifelis.runicarrays.block.entity;
 
 import net.minecraft.resources.ResourceLocation;
 import dev.oculifelis.runicarrays.data.RADataReload;
+import dev.oculifelis.runicarrays.block.WardMirrorBlock;
 import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.item.PrismFocusLensItem;
 import dev.oculifelis.runicarrays.registry.RAItems;
@@ -12,7 +13,10 @@ import dev.oculifelis.runicarrays.registry.RATags;
 import io.redspace.ironsspellbooks.entity.spells.AbstractMagicProjectile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -28,7 +32,6 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -43,7 +46,7 @@ import dev.oculifelis.runicarrays.entity.ArrayCasterEntity;
 import dev.oculifelis.runicarrays.registry.RAEntities;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 
-public class WardMirrorBlockEntity extends BlockEntity {
+public class WardMirrorBlockEntity extends LinkedArrayBlockEntity {
     public enum LensMode {
         REDIRECT(0x4EE8FF, 10f),
         SPLIT(0xFFD04C, 45f),
@@ -94,14 +97,14 @@ public class WardMirrorBlockEntity extends BlockEntity {
     }
 
     public Vec3 getAimVector() {
-        double yawRad = Math.toRadians(yawStep * 45.0);
-        double pitchRad = Math.toRadians(pitchStep * 25.0);
+        double yawRad = Math.toRadians(getAimYaw());
+        double pitchRad = Math.toRadians(getAimPitch());
         double cosP = Math.cos(pitchRad);
         return new Vec3(-Math.sin(yawRad) * cosP, Math.sin(pitchRad), Math.cos(yawRad) * cosP).normalize();
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, WardMirrorBlockEntity be) {
-        if (!(level instanceof ServerLevel sl)) return;
+        if (!(level instanceof ServerLevel sl) || !be.resolveCopiedLinks(sl)) return;
         AABB capture = new AABB(pos).inflate(0.35);
         List<Projectile> projectiles = sl.getEntitiesOfClass(Projectile.class, capture, p ->
                 p.isAlive() && (p instanceof AbstractMagicProjectile || p.getType().is(RATags.PRISM_INTERCEPTABLE)));
@@ -124,6 +127,7 @@ public class WardMirrorBlockEntity extends BlockEntity {
     }
 
     public boolean interceptProjectile(ServerLevel sl, Projectile proj) {
+        if (hasPendingLinkMove()) return false;
         CompoundTag pdata = proj.getPersistentData();
         long now = sl.getGameTime();
         long lastPosLong = pdata.getLong(TAG_LAST_POS);
@@ -143,8 +147,8 @@ public class WardMirrorBlockEntity extends BlockEntity {
             if (!rules.allowMirrorBounce()) return false;
             if (activeMode == LensMode.SPLIT && !rules.allowMirrorSplit()) activeMode = LensMode.REDIRECT;
         }
-        // A trident copy could still return to its owner's inventory through Loyalty, so tridents are never split.
-        if (activeMode == LensMode.SPLIT && proj instanceof ThrownTrident) activeMode = LensMode.REDIRECT;
+        // A shot whose copies could hand back an item is turned but never split.
+        if (activeMode == LensMode.SPLIT && !canSplit(proj)) activeMode = LensMode.REDIRECT;
         boolean hasMana = payManaOrFree(sl, proj, activeMode);
         if (!hasMana) {
             if (activeMode != LensMode.REDIRECT && payManaOrFree(sl, proj, LensMode.REDIRECT)) {
@@ -195,6 +199,36 @@ public class WardMirrorBlockEntity extends BlockEntity {
         PacketDistributor.sendToPlayersTrackingChunk(sl, sl.getChunkAt(worldPosition).getPos(),
                 new RANetwork.CastBloomPulse(worldPosition, activeMode.color));
         return true;
+    }
+
+    /**
+     * Split copies the whole shot, so it only takes shots that cannot give an item back: Iron's magic projectiles that
+     * carry no item, and vanilla projectiles except the trident (Loyalty returns it). Every other projectile a datapack
+     * puts in prism_interceptable may be a thrown weapon with its own pickup or drop rules, so it is only turned.
+     */
+    static boolean canSplit(Projectile proj) {
+        if (proj instanceof ThrownTrident) return false;
+        if (proj instanceof AbstractMagicProjectile) return !holdsItem(proj.saveWithoutId(new CompoundTag()));
+        return "minecraft".equals(BuiltInRegistries.ENTITY_TYPE.getKey(proj.getType()).getNamespace());
+    }
+
+    /** True when saved data has an item stack anywhere in it: a registered item id next to a count. */
+    private static boolean holdsItem(Tag tag) {
+        if (tag instanceof CompoundTag compound) {
+            if ((compound.contains("count", Tag.TAG_ANY_NUMERIC) || compound.contains("Count", Tag.TAG_ANY_NUMERIC))
+                    && compound.contains("id", Tag.TAG_STRING)) {
+                ResourceLocation id = ResourceLocation.tryParse(compound.getString("id"));
+                if (id != null && BuiltInRegistries.ITEM.containsKey(id)) return true;
+            }
+            for (String key : compound.getAllKeys()) {
+                if (holdsItem(compound.get(key))) return true;
+            }
+        } else if (tag instanceof ListTag list) {
+            for (Tag entry : list) {
+                if (holdsItem(entry)) return true;
+            }
+        }
+        return false;
     }
 
     private void spawnSplitClone(ServerLevel sl, Projectile original, Vec3 dir, double speed, float splitDmg, int nextBounce, long now) {
@@ -252,6 +286,7 @@ public class WardMirrorBlockEntity extends BlockEntity {
      */
     public boolean interceptBeam(ServerLevel sl, AbstractSpell spell, int spellLevel, @Nullable UUID owner,
                                  boolean handCast, int depth, double power) {
+        if (hasPendingLinkMove()) return false;
         if (depth >= RAConfig.MAX_MIRROR_BOUNCES.get()) return false;
         var rules = RADataReload.getSpellBehavior(spell.getSpellResource());
         if (!rules.allowMirrorBounce()) return false;
@@ -308,12 +343,13 @@ public class WardMirrorBlockEntity extends BlockEntity {
         if (changePitch) {
             pitchStep = pitchStep >= 1 ? -1 : pitchStep + 1;
         } else {
-            yawStep = (yawStep + 1) % 8;
+            int step = getBlockState().getValue(WardMirrorBlock.FLIPPED) ? -1 : 1;
+            yawStep = Math.floorMod(yawStep + step, 8);
         }
         syncToClient();
         if (player != null) {
             player.displayClientMessage(Component.translatable("message.runicarrays.mirror_angle",
-                    yawStep * 45, pitchStep * 25), true);
+                    getAimYaw(), getAimPitch()), true);
         }
     }
 
@@ -346,8 +382,14 @@ public class WardMirrorBlockEntity extends BlockEntity {
     }
 
     public LensMode getLensMode() { return lensMode; }
-    public int getYawStep() { return yawStep; }
-    public int getPitchStep() { return pitchStep; }
+    public int getAimYaw() {
+        BlockState state = getBlockState();
+        int savedYaw = yawStep * 45;
+        return Math.floorMod(state.getValue(WardMirrorBlock.TURN) * 90
+                + (state.getValue(WardMirrorBlock.FLIPPED) ? -savedYaw : savedYaw), 360);
+    }
+
+    public int getAimPitch() { return pitchStep * 25; }
     public void setLinkedWellPos(@Nullable BlockPos pos) { this.linkedWellPos = pos; syncToClient(); }
     @Nullable public BlockPos getLinkedWellPos() { return linkedWellPos; }
 
@@ -367,6 +409,15 @@ public class WardMirrorBlockEntity extends BlockEntity {
 
     public int getClientFlashColor() { return clientFlashColor; }
 
+    @Override
+    protected boolean remapLinks(MovedLinks links) {
+        BlockPos well = links.target(linkedWellPos, ArcaneWellBlockEntity.class);
+        if (links.waiting()) return false;
+        linkedWellPos = well;
+        return true;
+    }
+
+    @Override
     public void syncToClient() {
         if (level != null && !level.isClientSide) {
             setChanged();

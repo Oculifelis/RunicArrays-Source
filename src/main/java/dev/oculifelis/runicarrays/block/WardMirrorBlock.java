@@ -30,7 +30,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class WardMirrorBlock extends BaseEntityBlock {
+public class WardMirrorBlock extends LinkedArrayBlock {
     public static final MapCodec<WardMirrorBlock> CODEC = simpleCodec(WardMirrorBlock::new);
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
 

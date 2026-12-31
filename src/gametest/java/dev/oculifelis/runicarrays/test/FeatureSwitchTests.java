@@ -1,10 +1,8 @@
 package dev.oculifelis.runicarrays.test;
 
-import com.fundamentum.guide.GuidePage;
-import com.fundamentum.guide.Guides;
-import com.fundamentum.port.FId;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.config.RAFeatures;
+import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.registry.RABlockEntities;
 import dev.oculifelis.runicarrays.registry.RABlocks;
 import dev.oculifelis.runicarrays.registry.RAItems;
@@ -13,11 +11,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -32,10 +32,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 public class FeatureSwitchTests {
     private static final boolean EXPECT_ALL_OFF = Boolean.getBoolean("runicarrays.expectAllOff");
 
-    private record Group(RAFeatures feature, List<DeferredHolder<?, ?>> holders, List<String> recipes,
+    record Group(RAFeatures feature, List<DeferredHolder<?, ?>> holders, List<String> recipes,
                          List<String> advancements, List<String> guidePages) {}
 
-    private static final List<Group> GROUPS = List.of(
+    static final List<Group> GROUPS = List.of(
             new Group(RAFeatures.SPELL_PYLONS, List.of(RABlocks.SPELL_PYLON, RAItems.SPELL_PYLON, RABlockEntities.SPELL_PYLON),
                     List.of("spell_pylon"), List.of("spell_pylon", "recipes/spell_pylon"), List.of("spell_pylon")),
             new Group(RAFeatures.SPELL_CIRCLES, List.of(RABlocks.SPELL_CIRCLE_NODE, RAItems.SPELL_CIRCLE_NODE, RABlockEntities.SPELL_CIRCLE_NODE),
@@ -49,12 +49,16 @@ public class FeatureSwitchTests {
             new Group(RAFeatures.CHAIN_RELAYS, List.of(RABlocks.CHAIN_RELAY, RAItems.CHAIN_RELAY, RABlockEntities.CHAIN_RELAY),
                     List.of("chain_relay"), List.of("recipes/chain_relay"), List.of("chain_relay")),
             new Group(RAFeatures.POCKET_ARRAYS, List.of(RABlocks.POCKET_ARRAY_MARKER, RAItems.POCKET_ARRAY, RABlockEntities.POCKET_ARRAY_MARKER),
-                    List.of("pocket_array"), List.of("recipes/pocket_array"), List.of("pocket_array")));
+                    List.of("pocket_array"), List.of("recipes/pocket_array"), List.of("pocket_array")),
+            new Group(RAFeatures.GRAND_ARRAYS, List.of(RABlocks.ARRAY_KEYSTONE, RAItems.ARRAY_KEYSTONE, RABlockEntities.ARRAY_KEYSTONE),
+                    List.of("array_keystone"), List.of("array_keystone", "recipes/array_keystone"), List.of("grand_array")));
 
     /** Each group's blocks, items and block entities exist exactly when it is on, with its recipes and advancements. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void registryFollowsSwitches(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
+        helper.assertTrue(RAFeatures.GRAND_ARRAYS.on() == !RADataReload.grandShapes().isEmpty(),
+                "Grand Array shapes must load only when their feature is on");
         for (Group g : GROUPS) {
             boolean on = g.feature().on();
             if (EXPECT_ALL_OFF && on) {
@@ -100,6 +104,44 @@ public class FeatureSwitchTests {
         helper.succeed();
     }
 
+    /** Every device of a group that is on drops itself once when mined. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void devicesDropThemselves(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (DeferredHolder<Block, ? extends Block> block : List.of(RABlocks.SPELL_PYLON, RABlocks.SPELL_CIRCLE_NODE,
+                RABlocks.WARD_MIRROR, RABlocks.ARCANE_WELL, RABlocks.CHAIN_RELAY, RABlocks.ARRAY_KEYSTONE)) {
+            if (!block.isBound()) continue;
+            List<ItemStack> drops = Block.getDrops(block.get().defaultBlockState(), helper.getLevel(), at, null);
+            if (drops.size() != 1 || !drops.get(0).is(block.get().asItem()) || drops.get(0).getCount() != 1) {
+                helper.fail(block.getId() + " must drop itself once, dropped " + drops);
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Every shipped recipe of a usable group makes the item it is named after, in the shipped amount. */
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void recipesMakeTheirItems(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (String name : List.of("attuning_wand", "spell_pylon", "spell_circle_node", "ward_mirror", "redirect_lens", "split_lens",
+                "overcharge_lens", "arcane_well", "chain_relay", "pocket_array", "array_keystone")) {
+            if (!FeatureGate.usable(name)) continue;
+            var recipe = level.getServer().getRecipeManager().byKey(RunicArraysMod.id(name)).orElse(null);
+            if (recipe == null) {
+                helper.fail("Recipe runicarrays:" + name + " did not load");
+                return;
+            }
+            ItemStack made = recipe.value().getResultItem(level.registryAccess());
+            int count = name.equals("spell_circle_node") || name.equals("chain_relay") ? 2 : 1;
+            if (!RunicArraysMod.id(name).equals(BuiltInRegistries.ITEM.getKey(made.getItem())) || made.getCount() != count) {
+                helper.fail("Recipe runicarrays:" + name + " makes " + made);
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
     /** True when every runicarrays:feature condition in the advancement's file names a group that is on. */
     private static boolean advancementGroupsOn(String name) {
         String json;
@@ -126,103 +168,6 @@ public class FeatureSwitchTests {
      */
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void guideHidesSwitchedOffPages(GameTestHelper helper) throws Exception {
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        for (List<String> files : FeatureGate.PACK_FILES.values()) {
-            for (String f : files) {
-                if (!seen.add(f)) {
-                    helper.fail("Two guide-off packs replace " + f + "; only the top one would apply");
-                    return;
-                }
-            }
-        }
-        String overview = FeatureGate.resource(FeatureGate.GUIDE_DIR + "overview.md");
-        String overviewOff = FeatureGate.resource("/featurepacks/spell_pylons/assets/runicarrays/fundamentum/guide/overview.md");
-        // The pylons-off overview is its own first-cast page (built around a Spell Circle): same page id and
-        // chapter, the always-on wand as icon, and no word of the switched-off pylon.
-        if (overview == null || overviewOff == null
-                || !overviewOff.contains("icon: runicarrays:attuning_wand") || !overviewOff.contains("chapter: start")
-                || overviewOff.contains("spell_pylon") || overviewOff.contains("Spell Pylon")) {
-            helper.fail("The pylons-off overview must keep its place, use the wand icon and never name the pylon");
-            return;
-        }
-        // 1) the all-off overlay hides every feature page and parses cleanly
-        Guides.Library off = FeatureGate.guide(f -> true);
-        if (!off.problems().isEmpty()) {
-            helper.fail("Guide-off pages have problems: " + off.problems());
-            return;
-        }
-        for (Group g : GROUPS) {
-            for (String p : g.guidePages()) {
-                if (Guides.visible(off, off.pages().get(FId.of("runicarrays", p)), FeatureGate.EVERYTHING)) {
-                    helper.fail("Guide page " + p + " still shows with " + g.feature().key() + " off");
-                    return;
-                }
-            }
-        }
-        if (Guides.books(off, FeatureGate.EVERYTHING).isEmpty()) {
-            helper.fail("The guide book vanished with every group off");
-            return;
-        }
-        String bad = shownIcons(off, true);
-        if (bad != null) {
-            helper.fail("All off: " + bad);
-            return;
-        }
-        // 2) the overlay that matches this run's switches leaves nothing shown that names a missing item
-        Guides.Library lib = FeatureGate.guideNow();
-        bad = shownIcons(lib, false);
-        if (bad != null) {
-            helper.fail(bad);
-            return;
-        }
-        for (GuidePage page : lib.pages().values()) {
-            if (!Guides.visible(lib, page, FeatureGate.EVERYTHING)) continue;
-            for (FId item : page.items()) {
-                if (!isItem(item)) {
-                    helper.fail(page.id() + " is visible and names a switched-off item " + item);
-                    return;
-                }
-            }
-            for (GuidePage.Block block : page.blocks()) {
-                if (block instanceof GuidePage.ItemEmbed e) {
-                    for (FId item : e.items()) {
-                        if (!isItem(item)) {
-                            helper.fail(page.id() + " is visible and shows a switched-off item " + item);
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-        helper.succeed();
-    }
-
-    /**
-     * The book icon, the shown chapters' icons and the shown pages' icons, checked against Runic Arrays' own items
-     * (a switched-off item would show as a plain book). With {@code allOff} a Runic Arrays icon must be the Attuning
-     * Wand, the one item that is never switched off, so this holds in any run.
-     */
-    private static String shownIcons(Guides.Library lib, boolean allOff) {
-        Guides.Book book = lib.books().get("runicarrays");
-        if (book == null) return "no Runic Arrays book";
-        if (!iconOk(book.icon(), allOff)) return "guide book icon would be missing: " + book.icon();
-        for (Guides.Chapter c : Guides.chapters(lib, "runicarrays", FeatureGate.EVERYTHING)) {
-            if (!iconOk(c.icon(), allOff)) return "chapter " + c.id() + " icon would be missing: " + c.icon();
-        }
-        for (GuidePage page : lib.pages().values()) {
-            if (!Guides.visible(lib, page, FeatureGate.EVERYTHING)) continue;
-            if (page.icon() != null && !iconOk(page.icon(), allOff)) return page.id() + " icon would be missing: " + page.icon();
-        }
-        return null;
-    }
-
-    private static boolean iconOk(FId icon, boolean allOff) {
-        if (icon == null) return false;
-        if (allOff && icon.namespace().equals("runicarrays")) return icon.path().equals("attuning_wand");
-        return isItem(icon);
-    }
-
-    private static boolean isItem(FId id) {
-        return BuiltInRegistries.ITEM.containsKey(ResourceLocation.fromNamespaceAndPath(id.namespace(), id.path()));
+        if (FeatureGate.guideInstalled(helper)) GuideChecks.hidesSwitchedOffPages(helper);
     }
 }

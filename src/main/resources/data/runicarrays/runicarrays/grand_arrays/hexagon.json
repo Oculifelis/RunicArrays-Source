@@ -1,0 +1,14 @@
+{
+  "circles": 6,
+  "min_radius": 3,
+  "max_radius": 8,
+  "tolerance": 0.8,
+  "pattern": "rain",
+  "casts": 12,
+  "spread": 7,
+  "fire_ticks": 120,
+  "spell_power": 1.25,
+  "mana_multiplier": 6,
+  "charge_ticks": 140,
+  "cooldown_ticks": 1800
+}

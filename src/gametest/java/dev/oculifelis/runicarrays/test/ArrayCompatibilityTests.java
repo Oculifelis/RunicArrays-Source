@@ -79,7 +79,7 @@ public class ArrayCompatibilityTests {
         if (!h.absolutePos(A).equals(p.getMainHandItem().get(RADataComponents.BOUND_POS))) {h.fail("Binding setup failed");return;}
         click(h,p,B,false);
         WardMirrorBlockEntity m = h.getBlockEntity(B);
-        h.assertTrue(h.absolutePos(A).equals(m.getLinkedWellPos()) && m.getYawStep() == 0, "Bound wand must link the mirror without rotating it");
+        h.assertTrue(h.absolutePos(A).equals(m.getLinkedWellPos()) && m.getAimYaw() == 0, "Bound wand must link the mirror without rotating it");
         h.setBlock(A,RABlocks.SPELL_PYLON.get());
         h.setBlock(B,RABlocks.CHAIN_RELAY.get());
         click(h,p,A,true);
@@ -275,7 +275,7 @@ public class ArrayCompatibilityTests {
     public static void recipeBookUnlocks(GameTestHelper helper) {
         var manager = helper.getLevel().getServer().getAdvancements();
         for (String name : new String[]{"arcane_well","attuning_wand","chain_relay","overcharge_lens","pocket_array",
-                "redirect_lens","spell_circle_node","spell_pylon","split_lens","ward_mirror"}) {
+                "redirect_lens","spell_circle_node","spell_pylon","split_lens","ward_mirror","array_keystone"}) {
             if (!FeatureGate.usable(name)) continue; // a switched-off group drops its unlock on purpose
             var advancement = manager.get(RunicArraysMod.id("recipes/" + name));
             helper.assertTrue(advancement != null && advancement.value().rewards().recipes().contains(RunicArraysMod.id(name)),

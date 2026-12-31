@@ -85,6 +85,9 @@ public class RunicArraysMod {
             NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, PocketArrayItem::restoreCooldown);
             NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, PocketArrayItem::restoreCooldown);
         }
+        if (RAFeatures.SPELL_CIRCLES.on()) {
+            NeoForge.EVENT_BUS.addListener(dev.oculifelis.runicarrays.block.entity.StrideCast::guardTeleport);
+        }
         if (RAFeatures.WARD_MIRRORS.on()) {
             NeoForge.EVENT_BUS.addListener(dev.oculifelis.runicarrays.entity.MirrorBeams::onPlayerCast);
         }
@@ -104,6 +107,8 @@ public class RunicArraysMod {
         event.addListener(RADataReload.WELL_FUELS);
         event.addListener(RADataReload.WELL_TRICKLE);
         event.addListener(RADataReload.MIRROR_BEAMS);
+        event.addListener(RADataReload.HELD_SPELLS);
+        if (RAFeatures.GRAND_ARRAYS.on()) event.addListener(RADataReload.GRAND_ARRAYS);
         event.addListener(RADataReload.VFX_PALETTE);
     }
 
@@ -117,11 +122,12 @@ public class RunicArraysMod {
         }
         // A switched-off group gets a fixed pack that hides its guide pages (they name items that are not registered).
         // Relays also hide without wells (they run on well mana), and Pocket Arrays without both pylons and circles
-        // (nothing can teach them a spell); their recipes carry the same conditions.
+        // (nothing can teach them a spell), and the Array Keystone without circles; their recipes carry the same conditions.
         for (RAFeatures f : List.of(RAFeatures.SPELL_PYLONS, RAFeatures.SPELL_CIRCLES, RAFeatures.WARD_MIRRORS,
-                RAFeatures.ARCANE_WELLS, RAFeatures.CHAIN_RELAYS, RAFeatures.POCKET_ARRAYS)) {
+                RAFeatures.ARCANE_WELLS, RAFeatures.CHAIN_RELAYS, RAFeatures.POCKET_ARRAYS, RAFeatures.GRAND_ARRAYS)) {
             boolean usable = f.on() && switch (f) {
                 case CHAIN_RELAYS -> RAFeatures.ARCANE_WELLS.on();
+                case GRAND_ARRAYS -> RAFeatures.SPELL_CIRCLES.on();
                 case POCKET_ARRAYS -> RAFeatures.SPELL_PYLONS.on() || RAFeatures.SPELL_CIRCLES.on();
                 default -> true;
             };

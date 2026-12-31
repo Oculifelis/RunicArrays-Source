@@ -2,6 +2,7 @@ package dev.oculifelis.runicarrays.registry;
 
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.entity.ArcaneWellBlockEntity;
+import dev.oculifelis.runicarrays.block.entity.ArrayKeystoneBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.PocketArrayMarkerBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
@@ -47,6 +48,10 @@ public final class RABlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PocketArrayMarkerBlockEntity>> POCKET_ARRAY_MARKER =
             type(RAFeatures.POCKET_ARRAYS, "pocket_array_marker", () ->
                     BlockEntityType.Builder.of(PocketArrayMarkerBlockEntity::new, RABlocks.POCKET_ARRAY_MARKER.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArrayKeystoneBlockEntity>> ARRAY_KEYSTONE =
+            type(RAFeatures.GRAND_ARRAYS, "array_keystone", () ->
+                    BlockEntityType.Builder.of(ArrayKeystoneBlockEntity::new, RABlocks.ARRAY_KEYSTONE.get()).build(null));
 
     private RABlockEntities() {}
 }

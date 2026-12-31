@@ -18,7 +18,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +29,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 
-public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggerable {
+public class ChainRelayBlockEntity extends LinkedArrayBlockEntity implements IChainTriggerable {
     private static final int[] DELAY_STEPS = {5, 10, 20, 40}; // 0.25s, 0.5s, 1.0s, 2.0s
 
     private record PendingDispatch(long fireTick, int remainingDepth) {}
@@ -55,7 +54,7 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ChainRelayBlockEntity be) {
-        if (!(level instanceof ServerLevel sl)) return;
+        if (!(level instanceof ServerLevel sl) || !be.resolveCopiedLinks(sl)) return;
         if (sl.getGameTime() % 40 == Math.floorMod(pos.asLong(), 40)) be.pruneTargets(sl);
         if (be.queue.isEmpty()) return;
         long now = sl.getGameTime();
@@ -78,7 +77,7 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
     @Override
     public boolean triggerFromChain(int remainingDepth, @Nullable BlockPos sourcePos) {
         // The relay spends one hop, so its recipients need at least one hop left.
-        if (!(level instanceof ServerLevel sl) || remainingDepth <= 1) return false;
+        if (!(level instanceof ServerLevel sl) || remainingDepth <= 1 || hasPendingLinkMove()) return false;
         pruneTargets(sl);
         if (targets.isEmpty()) return false;
         if (queue.size() >= 8) return false;
@@ -109,6 +108,7 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
      * its link.
      */
     public void pruneTargets(ServerLevel sl) {
+        if (hasPendingLinkMove()) return;
         if (targets.removeIf(t -> sl.isLoaded(t) && !(sl.getBlockEntity(t) instanceof IChainTriggerable))) syncToClient();
     }
 
@@ -149,6 +149,18 @@ public class ChainRelayBlockEntity extends BlockEntity implements IChainTriggera
         return clientPulses;
     }
 
+    @Override
+    protected boolean remapLinks(MovedLinks links) {
+        BlockPos well = links.target(linkedWellPos, ArcaneWellBlockEntity.class);
+        List<BlockPos> receivers = links.targets(targets, IChainTriggerable.class::isInstance);
+        if (links.waiting()) return false;
+        linkedWellPos = well;
+        targets.clear();
+        targets.addAll(receivers);
+        return true;
+    }
+
+    @Override
     public void syncToClient() {
         if (level != null && !level.isClientSide) {
             setChanged();

@@ -197,6 +197,39 @@ public class TargetRuleTests {
         h.succeed();
     }
 
+    /** A pylon opens a level 1 Black Hole on the ground under its target. On the target itself it would be too high to pull. */
+    @GameTest(template = "empty", batch = "pylon_black_hole", timeoutTicks = 120)
+    public static void pylonBlackHoleHurtsItsTarget(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(11, 1, 11))) h.setBlock(p, Blocks.STONE);
+        well(h);
+        SpellPylonBlockEntity pylon = pylon(h, UUID.randomUUID(), "black_hole");
+        Mob husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7));
+        h.assertTrue(pylon.castSpellAt(h.getLevel(), husk.getEyePosition(), husk, 0), "The pylon must cast Black Hole");
+        blackHoleHurts(h, husk);
+    }
+
+    /** The same for a Pocket Array. */
+    @GameTest(template = "empty", batch = "pocket_black_hole", timeoutTicks = 140)
+    public static void pocketBlackHoleHurtsItsTarget(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.POCKET_ARRAYS)) return;
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(11, 1, 11))) h.setBlock(p, Blocks.STONE);
+        BlockPos at = new BlockPos(3, 2, 3);
+        h.setBlock(at, RABlocks.POCKET_ARRAY_MARKER.get());
+        PocketArrayMarkerBlockEntity marker = h.getBlockEntity(at);
+        marker.configure(spell("black_hole").getSpellResource(), 1, UUID.randomUUID(), 5);
+        blackHoleHurts(h, h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7)));
+    }
+
+    private static void blackHoleHurts(GameTestHelper h, Mob husk) {
+        h.succeedWhen(() -> {
+            h.assertTrue(husk.getHealth() < husk.getMaxHealth(), "Black Hole must lift and hurt the husk");
+            husk.discard();
+            h.getLevel().getEntitiesOfClass(io.redspace.ironsspellbooks.entity.spells.black_hole.BlackHole.class,
+                    husk.getBoundingBox().inflate(32)).forEach(net.minecraft.world.entity.Entity::discard);
+        });
+    }
+
     /** A Pocket Array keeps its casts while only the owner's own summon is near, or the mob is behind a wall. */
     @GameTest(template = "empty", timeoutTicks = 160)
     public static void pocketArraySavesItsCasts(GameTestHelper h) {
@@ -529,6 +562,35 @@ public class TargetRuleTests {
             h.assertTrue(off == 1000, "With PvP off the circle must wait, well " + off);
             h.assertTrue(on < 1000, "With PvP on another player must set off the circle");
             h.succeed();
+        });
+    }
+
+    /** Boss mode is for mobs: a player with 100 max health is left alone, a ravager is still shot. */
+    @GameTest(template = "empty", batch = "bosspylon", timeoutTicks = 100)
+    public static void bossPylonIgnoresBigPlayers(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.SPELL_PYLONS, RAFeatures.ARCANE_WELLS)) return;
+        ArcaneWellBlockEntity well = well(h);
+        // Its own name, since another test puts "TargetPlayer" on a team
+        ServerPlayer big = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "BigPlayer"));
+        Vec3 c = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 2, 4)));
+        big.moveTo(c.x, c.y, c.z);
+        h.getLevel().addNewPlayer(big);
+        big.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+        big.setHealth(100);
+        SpellPylonBlockEntity pylon = pylon(h, UUID.randomUUID(), "firebolt");
+        for (int i = 0; i < 4 && pylon.getTargetMode() != SpellPylonBlockEntity.TargetMode.BOSS; i++) pylon.cycleTargetMode(big);
+        h.assertTrue(pylon.getTargetMode() == SpellPylonBlockEntity.TargetMode.BOSS, "Expected Boss mode, got " + pylon.getTargetMode());
+        h.runAfterDelay(30, () -> {
+            float left = well.getStoredMana();
+            big.discard();
+            h.assertTrue(left == 1000, "A Boss pylon must not fire at a player, well " + left);
+            Mob ravager = h.spawnWithNoFreeWill(EntityType.RAVAGER, new BlockPos(7, 2, 4));
+            h.runAfterDelay(30, () -> {
+                float after = well.getStoredMana();
+                ravager.discard();
+                h.assertTrue(after < 1000, "A Boss pylon must still fire at a ravager, well " + after);
+                h.succeed();
+            });
         });
     }
 }

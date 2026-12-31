@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "irons_spellbooks:fire_breath",
+    "irons_spellbooks:cone_of_cold",
+    "irons_spellbooks:poison_breath",
+    "irons_spellbooks:electrocute",
+    "irons_spellbooks:dragon_breath",
+    "irons_spellbooks:blaze_storm",
+    "irons_spellbooks:starfall"
+  ]
+}

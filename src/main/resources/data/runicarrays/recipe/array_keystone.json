@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "runicarrays:feature",
+      "feature": "grand_arrays"
+    },
+    {
+      "type": "runicarrays:feature",
+      "feature": "spell_circles"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AIA",
+    "GDG",
+    "DDD"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "I": {
+      "item": "irons_spellbooks:rare_ink"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "D": {
+      "item": "minecraft:polished_deepslate"
+    }
+  },
+  "result": {
+    "id": "runicarrays:array_keystone",
+    "count": 1
+  }
+}

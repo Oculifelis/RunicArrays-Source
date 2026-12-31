@@ -2,6 +2,7 @@ package dev.oculifelis.runicarrays.registry;
 
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.block.ArcaneWellBlock;
+import dev.oculifelis.runicarrays.block.ArrayKeystoneBlock;
 import dev.oculifelis.runicarrays.block.ChainRelayBlock;
 import dev.oculifelis.runicarrays.block.PocketArrayMarkerBlock;
 import dev.oculifelis.runicarrays.block.SpellCircleNodeBlock;
@@ -56,6 +57,9 @@ public final class RABlocks {
                     .strength(-1.0f, 3600000.0f)
                     .lightLevel(s -> 10)
                     .noLootTable()));
+
+    public static final DeferredBlock<ArrayKeystoneBlock> ARRAY_KEYSTONE =
+            block(RAFeatures.GRAND_ARRAYS, "array_keystone", () -> new ArrayKeystoneBlock(stoneProps().lightLevel(s -> 7)));
 
     private RABlocks() {}
 }
