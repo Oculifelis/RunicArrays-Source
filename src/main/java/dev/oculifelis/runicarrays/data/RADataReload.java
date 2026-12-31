@@ -26,9 +26,11 @@ import net.minecraftforge.fml.ModList;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -371,7 +373,10 @@ public final class RADataReload {
     private static volatile VisualSettings clientVisuals = new VisualSettings(Map.copyOf(SCHOOL_STYLE_MAP), VfxPalette.DEFAULT,
             Set.copyOf(WELL_FUEL_MAP.keySet()));
 
-    public static VisualSettings serverVisuals() { return new VisualSettings(SCHOOL_STYLE_MAP, palette, WELL_FUEL_MAP.keySet()); }
+    public static VisualSettings serverVisuals() {
+        return new VisualSettings(Collections.unmodifiableMap(new LinkedHashMap<>(SCHOOL_STYLE_MAP)), palette,
+                Collections.unmodifiableSet(new LinkedHashSet<>(WELL_FUEL_MAP.keySet())));
+    }
 
     /** Client: whether the server counts this item as well fuel (from the fuel list it sent at login and reload). */
     public static boolean clientIsWellFuel(ItemStack stack) {

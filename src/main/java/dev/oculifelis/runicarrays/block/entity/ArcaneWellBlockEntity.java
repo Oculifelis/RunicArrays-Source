@@ -35,13 +35,14 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-public class ArcaneWellBlockEntity extends BlockEntity {
+public class ArcaneWellBlockEntity extends LinkedArrayBlockEntity {
     private float storedMana = 0f;
     private final List<BlockPos> linkedNodes = new ArrayList<>();
     private int tickCounter = 0;
     /** The player who placed the well; only they feed it by sneaking nearby. Old wells are claimed by a sneak-click. */
     @Nullable
     private UUID ownerUuid;
+    private boolean openToAll;
     /** Server: the player channelling right now, for the cyan ribbon. Client: the same, with its end time. */
     private int channelEntityId = -1;
     private long channelUntil = 0;
@@ -53,7 +54,7 @@ public class ArcaneWellBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ArcaneWellBlockEntity be) {
-        if (!(level instanceof ServerLevel sl)) return;
+        if (!(level instanceof ServerLevel sl) || !be.resolveCopiedLinks(sl)) return;
         be.tickCounter++;
 
         // Sneak aura: the owner sneaking within 3 blocks pours their mana in along a cyan ribbon.
@@ -85,7 +86,13 @@ public class ArcaneWellBlockEntity extends BlockEntity {
             if (trickle > 0f) be.addMana(trickle);
             int range = RAConfig.WELL_LINK_RANGE.get();
             double rSq = (double) range * range;
-            boolean changed = be.linkedNodes.removeIf(p -> p.distSqr(pos) > rSq || (sl.isLoaded(p) && !pos.equals(linkedSource(sl.getBlockEntity(p)))));
+            boolean changed = be.linkedNodes.removeIf(p -> {
+                if (p.distSqr(pos) > rSq) return true;
+                if (!sl.isLoaded(p)) return false;
+                BlockEntity node = sl.getBlockEntity(p);
+                if (node instanceof LinkedArrayBlockEntity device && device.hasPendingLinkMove()) return false;
+                return !pos.equals(linkedSource(node));
+            });
             if (changed) be.syncToClient();
         }
     }
@@ -170,7 +177,7 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         }
 
         if (sneaking && held.isEmpty() && player instanceof ServerPlayer sp) {
-            if (ownerUuid == null) setOwnerUuid(sp.getUUID());
+            if (ownerUuid == null) { openToAll = true; setOwnerUuid(sp.getUUID()); }
             MagicData data = MagicData.getPlayerMagicData(sp);
             float avail = data.getMana();
             float room = getMaxMana() - storedMana;
@@ -190,6 +197,10 @@ public class ArcaneWellBlockEntity extends BlockEntity {
 
     @Nullable public UUID getOwnerUuid() { return ownerUuid; }
     public void setOwnerUuid(@Nullable UUID uuid) { ownerUuid = uuid; setChanged(); }
+
+    /** The owner the access setting guards. A block with no saved owner stays open after a player claims it. */
+    @Nullable
+    public UUID getLockOwner() { return openToAll ? null : ownerUuid; }
 
     /** Starts or extends the cyan ribbon to this player; the next client sync carries it. */
     private void markChannel(Player player, int ticks) {
@@ -217,6 +228,18 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         return Math.max(0f, Math.min(1f, left / 6f));
     }
 
+    @Override
+    protected boolean remapLinks(MovedLinks links) {
+        List<BlockPos> nodes = links.targets(linkedNodes, node -> node instanceof SpellPylonBlockEntity
+                || node instanceof SpellCircleNodeBlockEntity || node instanceof WardMirrorBlockEntity
+                || node instanceof ChainRelayBlockEntity);
+        if (links.waiting()) return false;
+        linkedNodes.clear();
+        linkedNodes.addAll(nodes);
+        return true;
+    }
+
+    @Override
     public void syncToClient() {
         if (level != null && !level.isClientSide) {
             setChanged();
@@ -232,6 +255,7 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         for (BlockPos p : linkedNodes) list.add(PosTag.write(p));
         tag.put("LinkedNodes", list);
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
+        if (openToAll) tag.putBoolean("OpenToAll", true);
     }
 
     @Override
@@ -239,6 +263,7 @@ public class ArcaneWellBlockEntity extends BlockEntity {
         super.load(tag);
         storedMana = tag.getFloat("StoredMana");
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        openToAll = tag.getBoolean("OpenToAll");
         if (tag.contains("ChannelEntity") && level != null && level.isClientSide) {
             channelEntityId = tag.getInt("ChannelEntity");
             channelUntil = level.getGameTime() + tag.getInt("ChannelTicks");

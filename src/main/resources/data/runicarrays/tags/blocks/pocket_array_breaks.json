@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:grass",
+    "minecraft:fern",
+    "minecraft:dead_bush",
+    "minecraft:tall_grass",
+    "minecraft:large_fern",
+    "#minecraft:small_flowers",
+    "#minecraft:tall_flowers",
+    "minecraft:pink_petals",
+    "minecraft:snow"
+  ]
+}

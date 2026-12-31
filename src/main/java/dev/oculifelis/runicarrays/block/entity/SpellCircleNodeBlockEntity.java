@@ -33,16 +33,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTriggerable {
+public class SpellCircleNodeBlockEntity extends LinkedArrayBlockEntity implements IChainTriggerable {
     public enum TriggerMode {
         STEP, PROXIMITY, PROXIMITY_HOSTILE, PROXIMITY_PLAYER, REDSTONE, CHAIN_ONLY;
         public Component displayName() {
@@ -62,6 +62,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     private TriggerMode triggerMode = TriggerMode.STEP;
     @Nullable
     private UUID ownerUuid;
+    private boolean openToAll;
     @Nullable
     private BlockPos linkedWellPos;
     @Nullable
@@ -77,7 +78,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SpellCircleNodeBlockEntity be) {
-        if (!(level instanceof ServerLevel sl)) return;
+        if (!(level instanceof ServerLevel sl) || !be.resolveCopiedLinks(sl)) return;
         boolean powered = sl.hasNeighborSignal(pos);
         boolean rising = powered && !be.lastRedstone;
         if (be.lastRedstone != powered) {
@@ -87,8 +88,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         // A pulse that arrives during the cooldown is held (one at most) and fires when the cooldown ends.
         if (rising && be.triggerMode == TriggerMode.REDSTONE) be.pendingPulse = true;
         if (be.cooldownTicks > 0) {
-            be.cooldownTicks--;
-            be.setChanged();
+            if (--be.cooldownTicks % 20 == 0) be.setChanged();
             return;
         }
         if (be.spellId == null) return;
@@ -109,15 +109,8 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         if (be.triggerMode != TriggerMode.CHAIN_ONLY) {
             double inflate = be.triggerMode == TriggerMode.STEP ? 0.35 : 3.5;
             AABB box = new AABB(pos).inflate(inflate);
-            List<LivingEntity> found = sl.getEntitiesOfClass(LivingEntity.class, box, entity -> {
-                if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArrayCasterEntity) return false;
-                if (entity instanceof Enemy) return be.triggerMode != TriggerMode.PROXIMITY_PLAYER
-                        && (be.ownerUuid == null || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity));   // the owner's own summons
-                if (!(entity instanceof Player) || be.triggerMode == TriggerMode.PROXIMITY_HOSTILE) return false;
-                if (be.ownerUuid != null && ArrayCasterEntity.pvpForbids(sl, be.ownerUuid, entity)) return false;   // nothing it casts may touch them
-                return RAConfig.ALLOW_FRIENDLY_FIRE.get() || be.ownerUuid == null
-                        || !ArrayCasterEntity.sparesFor(sl, be.ownerUuid, entity);
-            });
+            List<LivingEntity> found = sl.getEntitiesOfClass(LivingEntity.class, box,
+                    entity -> be.acceptsTrigger(sl, entity, be.triggerMode));
             if (found.isEmpty()) {
                 // Nobody there: look again a little later instead of every tick (Step reacts faster).
                 be.scanDelay = be.triggerMode == TriggerMode.STEP ? 2 : 5;
@@ -128,6 +121,48 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         }
     }
 
+    private boolean acceptsTrigger(ServerLevel level, LivingEntity entity, TriggerMode mode) {
+        if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArrayCasterEntity) return false;
+        if (entity instanceof Enemy) return mode != TriggerMode.PROXIMITY_PLAYER
+                && (ownerUuid == null || !ArrayCasterEntity.sparesFor(level, ownerUuid, entity));
+        if (!(entity instanceof Player) || mode == TriggerMode.PROXIMITY_HOSTILE) return false;
+        if (ownerUuid != null && ArrayCasterEntity.pvpForbids(level, ownerUuid, entity)) return false;
+        return RAConfig.ALLOW_FRIENDLY_FIRE.get() || ownerUuid == null
+                || !ArrayCasterEntity.sparesFor(level, ownerUuid, entity);
+    }
+
+    @Nullable
+    private LivingEntity nearestProximityTarget(ServerLevel level) {
+        double range = 3.5;
+        Vec3 center = Vec3.atCenterOf(worldPosition);
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(range),
+                        entity -> entity.distanceToSqr(center) <= range * range
+                                && acceptsTrigger(level, entity, TriggerMode.PROXIMITY))
+                .stream().min(Comparator.comparingDouble(entity -> entity.distanceToSqr(center))).orElse(null);
+    }
+
+    @Nullable
+    private static Vec3 aimedOrigin(ServerLevel level, Vec3 normalOrigin, LivingEntity target) {
+        AABB box = target.getBoundingBox().inflate(1.1);
+        if (!box.contains(normalOrigin)) return normalOrigin;
+
+        Vec3 center = box.getCenter();
+        double edge = 0.01;
+        List<Vec3> candidates = List.of(
+                new Vec3(center.x, box.maxY + edge, center.z),
+                new Vec3(box.minX - edge, center.y, center.z),
+                new Vec3(box.maxX + edge, center.y, center.z),
+                new Vec3(center.x, center.y, box.minZ - edge),
+                new Vec3(center.x, center.y, box.maxZ + edge),
+                new Vec3(center.x, box.minY - edge, center.z));
+        for (Vec3 from : candidates) {
+            BlockPos pos = BlockPos.containing(from);
+            if (level.isLoaded(pos) && level.getBlockState(pos).isAir()
+                    && ArraySight.clear(level, from, center, target)) return from;
+        }
+        return null;
+    }
+
     @Override
     public boolean triggerFromChain(int remainingDepth, @Nullable BlockPos sourcePos) {
         if (!(level instanceof ServerLevel sl) || remainingDepth <= 0 || cooldownTicks > 0) return false;
@@ -135,6 +170,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     }
 
     public boolean castAlongNormal(ServerLevel sl, @Nullable LivingEntity triggerEntity, int remainingDepth) {
+        if (hasPendingLinkMove()) return false;
         AbstractSpell spell = getActiveSpell();
         if (spell == null || spell == SpellRegistry.none()) return false;
         RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
@@ -147,6 +183,19 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         Direction facing = getBlockState().getValue(SpellCircleNodeBlock.FACING);
         Vec3 origin = Vec3.atCenterOf(worldPosition).add(facing.getStepX() * 0.45, facing.getStepY() * 0.45, facing.getStepZ() * 0.45);
         Vec3 dir = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
+        if (ArraySpells.aimsAtTrigger(spell)) {
+            if (triggerEntity == null) triggerEntity = nearestProximityTarget(sl);
+            if (triggerEntity != null) {
+                origin = aimedOrigin(sl, origin, triggerEntity);
+                if (origin == null) return false;
+                dir = triggerEntity.getBoundingBox().getCenter().subtract(origin);
+                Vec3 feet = ArraySight.underfoot(sl, spell, origin, dir, triggerEntity);
+                if (feet != null) {
+                    origin = feet;
+                    dir = ArraySight.DOWN;
+                }
+            }
+        }
 
         ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
         if (caster == null) return false;
@@ -161,10 +210,9 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             setChanged();
             return false;
         }
-        setChanged();
-
         int baseCd = Math.max(20, spell.getSpellCooldown());
         cooldownTicks = Math.max(10, (int) (baseCd * RAConfig.COOLDOWN_MULTIPLIER.get() * beh.cooldownMultiplier()));
+        setChanged();
 
         var style = RADataReload.getSchoolStyle(RADataReload.schoolOf(spell));
         RANetwork.sendToTracking(sl, worldPosition, new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
@@ -193,9 +241,9 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         ISpellContainer spells = ArraySpells.spellsOn(held);
         boolean acts = (sneaking && held.isEmpty()) || spells != null;
         if (level.isClientSide || !acts) return acts;
-        if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
+        if (!DeviceAccess.mayChange(level, getLockOwner(), player)) return true;
         // Only a click that changes the block claims one with no owner yet
-        if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
+        if (ownerUuid == null) { ownerUuid = player.getUUID(); openToAll = true; setChanged(); }
 
         // Copy from a spellbook, like the pylon: the book stays in the hand, each click takes its next active spell
         if (spells != null && held.getItem() instanceof SpellBook) {
@@ -267,6 +315,10 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
     }
 
     public void setOwnerUuid(@Nullable UUID uuid) { this.ownerUuid = uuid; setChanged(); }
+
+    /** The owner the access setting guards. A block with no saved owner stays open after a player claims it. */
+    @Nullable
+    public UUID getLockOwner() { return openToAll ? null : ownerUuid; }
     @Nullable public UUID getOwnerUuid() { return ownerUuid; }
     public void setLinkedWellPos(@Nullable BlockPos pos) { this.linkedWellPos = pos; syncToClient(); }
     public void setChainTargetPos(@Nullable BlockPos pos) { this.chainTargetPos = pos; syncToClient(); }
@@ -293,6 +345,17 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         return 1.0f - (age / 18f);
     }
 
+    @Override
+    protected boolean remapLinks(MovedLinks links) {
+        BlockPos well = links.target(linkedWellPos, ArcaneWellBlockEntity.class);
+        BlockPos chain = links.target(chainTargetPos, IChainTriggerable.class);
+        if (links.waiting()) return false;
+        linkedWellPos = well;
+        chainTargetPos = chain;
+        return true;
+    }
+
+    @Override
     public void syncToClient() {
         if (level != null && !level.isClientSide) {
             setChanged();
@@ -311,6 +374,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
         tag.putInt("SpellLevel", spellLevel);
         tag.putString("TriggerMode", triggerMode.name());
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
+        if (openToAll) tag.putBoolean("OpenToAll", true);
         if (linkedWellPos != null) tag.put("WellPos", PosTag.write(linkedWellPos));
         if (chainTargetPos != null) tag.put("ChainPos", PosTag.write(chainTargetPos));
     }
@@ -330,6 +394,7 @@ public class SpellCircleNodeBlockEntity extends BlockEntity implements IChainTri
             triggerMode = TriggerMode.STEP;
         }
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        openToAll = tag.getBoolean("OpenToAll");
         linkedWellPos = PosTag.read(tag, "WellPos");
         chainTargetPos = PosTag.read(tag, "ChainPos");
     }

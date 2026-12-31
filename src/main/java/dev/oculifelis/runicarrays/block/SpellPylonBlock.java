@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class SpellPylonBlock extends UsableEntityBlock {
+public class SpellPylonBlock extends LinkedArrayBlock {
     private static final VoxelShape SHAPE = Shapes.or(Block.box(2, 0, 2, 14, 3, 14), Block.box(4, 3, 4, 12, 16, 12));
 
     public SpellPylonBlock(Properties props) { super(props); }

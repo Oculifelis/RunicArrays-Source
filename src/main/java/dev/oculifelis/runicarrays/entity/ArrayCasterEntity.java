@@ -1,5 +1,6 @@
 package dev.oculifelis.runicarrays.entity;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,7 @@ import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.AttributeRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
 import io.redspace.ironsspellbooks.api.spells.CastSource;
+import io.redspace.ironsspellbooks.entity.mobs.IMagicSummon;
 import io.redspace.ironsspellbooks.entity.mobs.abstract_spell_casting_mob.AbstractSpellCastingMob;
 import net.minecraft.server.level.ServerLevel;
 import dev.oculifelis.runicarrays.config.RAConfig;
@@ -22,6 +24,7 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -66,13 +69,17 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
     public boolean beamFromHand() { return beamFromHand; }
 
     private double spellPowerScale = 1.0;
+    @Nullable
+    private Double baseSpellPower;
 
     /** Scales this proxy's spell power (mirror Split and Overcharge lenses). */
     public void setSpellPowerScale(double scale) {
-        double previous = spellPowerScale;
-        spellPowerScale = scale;
+        spellPowerScale = Double.isFinite(scale) && scale >= 0 ? scale : 0;
         var attr = getAttribute(AttributeRegistry.SPELL_POWER.get());
-        if (attr != null) attr.setBaseValue(attr.getBaseValue() * scale / previous);
+        if (attr != null) {
+            if (baseSpellPower == null) baseSpellPower = attr.getBaseValue();
+            attr.setBaseValue(baseSpellPower * spellPowerScale);
+        }
     }
 
     public double spellPowerScale() { return spellPowerScale; }
@@ -161,6 +168,12 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         }
     }
 
+    /** Zombies called for help and silverfish that crawl out of a victim join during the cast, but the spell did not make them. */
+    private static boolean wildMonster(Entity made) {
+        return made instanceof Enemy && !(made instanceof IMagicSummon)
+                && !(made instanceof OwnableEntity pet && pet.getOwnerUUID() != null);
+    }
+
     /**
      * Called for everything that enters the world: marks what an array cast made with the array's owner, whether it
      * came straight from the cast (fireflies, roots, tentacles) or later from one of its shots (a fire field, a cloud).
@@ -169,7 +182,8 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
      */
     public static void adopt(Entity made) {
         if (made instanceof Player || made instanceof ArrayCasterEntity || made instanceof ItemEntity || made instanceof ExperienceOrb) return;
-        ArrayCasterEntity caster = made instanceof TraceableEntity t && t.getOwner() instanceof ArrayCasterEntity c ? c : casting;
+        ArrayCasterEntity caster = made instanceof TraceableEntity t && t.getOwner() instanceof ArrayCasterEntity c ? c
+                : wildMonster(made) ? null : casting;
         if (caster == null || caster.level() != made.level()) return;
         if (caster.ownerUuid != null) made.getPersistentData().putUUID(TAG_ARRAY_OWNER, caster.ownerUuid);
         if (!caster.allyCast) caster.shots.add(made);
@@ -268,8 +282,36 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         };
     }
 
+    /** The hit on a player that is being worked out right now, as it was before the difficulty changed it. */
+    private static WeakReference<DamageSource> rawSource = new WeakReference<>(null);
+    private static float rawAmount;
+
+    /**
+     * Forge runs this after the game took off what an earlier hit in the same half second (or a shield) already
+     * covered. That part was changed by the difficulty as well, so it is evened out on its own.
+     */
     public static void evenDamage(LivingHurtEvent event) {
-        event.setAmount(undoDifficulty(event.getEntity(), event.getSource(), event.getAmount()));
+        DamageSource source = event.getSource();
+        if (!(event.getEntity() instanceof Player) || !(source.getEntity() instanceof ArrayCasterEntity)) return;
+        float amount = event.getAmount();
+        if (rawSource.get() == source) {
+            float covered = withDifficulty(event.getEntity(), source, rawAmount) - amount;
+            if (covered > 0.001f) {
+                event.setAmount(Math.max(0f, rawAmount - undoDifficulty(event.getEntity(), source, covered)));
+                return;
+            }
+        }
+        event.setAmount(undoDifficulty(event.getEntity(), source, amount));
+    }
+
+    /** What the game makes of a hit on a player, the other way round from {@link #undoDifficulty}. */
+    private static float withDifficulty(Entity target, DamageSource source, float amount) {
+        if (source.type().scaling() != DamageScaling.WHEN_CAUSED_BY_LIVING_NON_PLAYER) return amount;
+        return switch (target.level().getDifficulty()) {
+            case EASY -> Math.min(amount / 2f + 1f, amount);
+            case HARD -> amount * 1.5f;
+            default -> amount;
+        };
     }
 
     /** A shot saved with its chunk comes back without its caster, so the owner check also runs on every hit. */
@@ -280,6 +322,10 @@ public class ArrayCasterEntity extends AbstractSpellCastingMob {
         if (sparesFor(sl, owner, event.getEntity()) || pvpForbids(sl, owner, event.getEntity())) {
             event.setCanceled(true);
             return;
+        }
+        if (event.getEntity() instanceof Player) {
+            rawSource = new WeakReference<>(event.getSource());
+            rawAmount = event.getAmount();
         }
         // This event also fires for hits that cannot land; those give no credit.
         if (event.getEntity().isDeadOrDying() || event.getEntity().isInvulnerableTo(event.getSource())) return;

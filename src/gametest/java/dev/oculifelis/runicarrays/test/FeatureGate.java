@@ -1,19 +1,16 @@
 package dev.oculifelis.runicarrays.test;
 
-import com.fundamentum.guide.Guides;
-import com.fundamentum.port.FId;
 import dev.oculifelis.runicarrays.RunicArraysMod;
 import dev.oculifelis.runicarrays.config.RAFeatures;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Lets the GameTests follow runicarrays-common.toml: a test that needs a switched-off group passes at once (the
@@ -36,12 +33,21 @@ final class FeatureGate {
         PACK_FILES.put(RAFeatures.POCKET_ARRAYS, List.of("pocket_array.md"));
     }
 
-    /** The unlock the guide-off pages carry; nobody ever holds it. */
-    static final FId FEATURE_OFF = FId.of("runicarrays", "feature_off");
-    /** A player who has unlocked everything that can be unlocked. */
-    static final Predicate<FId> EVERYTHING = id -> !FEATURE_OFF.equals(id);
-
     private FeatureGate() {}
+
+    /**
+     * True when Fundamentum is installed, so the guide can be checked. Without it the guide tests pass at once, but
+     * only in a run started with -PnoFundamentum.
+     */
+    static boolean guideInstalled(GameTestHelper helper) {
+        boolean loaded = ModList.get().isLoaded("fundamentum");
+        if (loaded == Boolean.getBoolean("runicarrays.expectNoFundamentum")) {
+            helper.fail("Fundamentum loaded=" + loaded + ", which this run did not ask for");
+            return false;
+        }
+        if (!loaded) helper.succeed();
+        return loaded;
+    }
 
     /** The block entity at a test position, as the type the caller expects. */
     @SuppressWarnings("unchecked")
@@ -97,36 +103,9 @@ final class FeatureGate {
         return f == null || usable(f);
     }
 
-    /** The guide as the client builds it when the groups matching {@code off} are switched off. */
-    static Guides.Library guide(Predicate<RAFeatures> off) throws Exception {
-        Map<FId, String> pages = new HashMap<>();
-        for (String name : GUIDE_PAGES) pages.put(FId.of("runicarrays", name), required(GUIDE_DIR + name + ".md"));
-        String chapters = required(GUIDE_DIR + "chapters.json");
-        for (Map.Entry<RAFeatures, List<String>> e : PACK_FILES.entrySet()) {
-            if (!off.test(e.getKey())) continue;
-            for (String file : e.getValue()) {
-                String text = required("/featurepacks/" + e.getKey().key() + "/assets/runicarrays/fundamentum/guide/" + file);
-                if (file.equals("chapters.json")) chapters = text;
-                else pages.put(FId.of("runicarrays", file.substring(0, file.length() - 3)), text);
-            }
-        }
-        return Guides.build(pages, Map.of("runicarrays", chapters));
-    }
-
-    /** The guide for this run's switches. */
-    static Guides.Library guideNow() throws Exception {
-        return guide(f -> !usable(f));
-    }
-
     static String resource(String path) throws Exception {
         try (InputStream in = RunicArraysMod.class.getResourceAsStream(path)) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-    }
-
-    private static String required(String path) throws Exception {
-        String text = resource(path);
-        if (text == null) throw new IllegalStateException("Missing guide file " + path);
-        return text;
     }
 }

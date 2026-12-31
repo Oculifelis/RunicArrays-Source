@@ -15,7 +15,7 @@ Click it with a spell scroll to slot it. Sneak-click it with both hands empty to
 
 {{image runicarrays:textures/guide/circle_aim.png 192x80}}
 
-The cast follows the engraved face. Mount the circle on a wall beside a doorway and face it across the opening for a horizontal shot.
+The cast follows the engraved face. Mount the circle on a wall beside a doorway and face it across the opening for a horizontal shot. Aimed spells such as Scorch and Root are cast at the target that set off the circle.
 
 ## Trigger modes
 

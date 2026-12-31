@@ -35,7 +35,7 @@ side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="fundamentum"
-mandatory=true
+mandatory=false
 versionRange="${fundamentum_version_range}"
 ordering="AFTER"
 side="BOTH"

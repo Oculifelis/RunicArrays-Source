@@ -79,7 +79,7 @@ public class ArrayCompatibilityTests {
         if (!h.absolutePos(A).equals(RADataComponents.BOUND_POS.get(p.getMainHandItem()))) {h.fail("Binding setup failed");return;}
         click(h,p,B,false);
         WardMirrorBlockEntity m = FeatureGate.blockEntity(h, B);
-        h.assertTrue(h.absolutePos(A).equals(m.getLinkedWellPos()) && m.getYawStep() == 0, "Bound wand must link the mirror without rotating it");
+        h.assertTrue(h.absolutePos(A).equals(m.getLinkedWellPos()) && m.getAimYaw() == 0, "Bound wand must link the mirror without rotating it");
         h.setBlock(A,RABlocks.SPELL_PYLON.get());
         h.setBlock(B,RABlocks.CHAIN_RELAY.get());
         click(h,p,A,true);

@@ -31,8 +31,8 @@ public class WardMirrorBER implements BlockEntityRenderer<WardMirrorBlockEntity>
         var solid = buf.getBuffer(Sheets.cutoutBlockSheet());
         pose.pushPose();
         pose.translate(origin.x, origin.y, origin.z);
-        pose.mulPose(Axis.YP.rotationDegrees(-be.getYawStep() * 45f));
-        pose.mulPose(Axis.XP.rotationDegrees(-be.getPitchStep() * 25f));
+        pose.mulPose(Axis.YP.rotationDegrees(-be.getAimYaw()));
+        pose.mulPose(Axis.XP.rotationDegrees(-be.getAimPitch()));
         pose.pushPose();
         pose.translate(-0.5, -10.5 / 16.0, -0.5);
         RAPartModels.render(RAPartModels.MIRROR_FRAME, pose, solid, 1f, 1f, 1f, 1f, packedLight, packedOverlay);

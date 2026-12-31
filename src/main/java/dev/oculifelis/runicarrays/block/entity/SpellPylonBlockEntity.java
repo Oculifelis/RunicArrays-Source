@@ -32,7 +32,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -42,7 +41,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggerable {
+public class SpellPylonBlockEntity extends LinkedArrayBlockEntity implements IChainTriggerable {
     public enum TargetMode {
         HOSTILE, BOSS, ALLY, CHAIN_ONLY;
         public Component displayName() {
@@ -62,6 +61,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     private TargetMode targetMode = TargetMode.HOSTILE;
     @Nullable
     private UUID ownerUuid;
+    private boolean openToAll;
     @Nullable
     private BlockPos linkedWellPos;
     @Nullable
@@ -75,10 +75,9 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SpellPylonBlockEntity be) {
-        if (!(level instanceof ServerLevel sl)) return;
+        if (!(level instanceof ServerLevel sl) || !be.resolveCopiedLinks(sl)) return;
         if (be.cooldownTicks > 0) {
-            be.cooldownTicks--;
-            be.setChanged();
+            if (--be.cooldownTicks % 20 == 0) be.setChanged();
             return;
         }
         if (be.targetMode == TargetMode.CHAIN_ONLY) return;
@@ -131,7 +130,8 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
             }
             if (ownerUuid != null && ArrayCasterEntity.sparesFor(level, ownerUuid, e)) return false;
             if (targetMode == TargetMode.BOSS) {
-                return e.getType().is(RATags.PYLON_PRIORITY) || e.getMaxHealth() >= 100.0f;
+                // Boss mode is for mobs: a player with a large health pool is no target
+                return e.getType().is(RATags.PYLON_PRIORITY) || (!(e instanceof Player) && e.getMaxHealth() >= 100.0f);
             }
             return e instanceof Enemy || e.getType().is(RATags.PYLON_PRIORITY);
         });
@@ -154,7 +154,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
 
     @Override
     public boolean triggerFromChain(int remainingDepth, @Nullable BlockPos sourcePos) {
-        if (!(level instanceof ServerLevel sl) || remainingDepth <= 0 || cooldownTicks > 0) return false;
+        if (!(level instanceof ServerLevel sl) || remainingDepth <= 0 || cooldownTicks > 0 || hasPendingLinkMove()) return false;
         AbstractSpell spell = getActiveSpell();
         if (spell == null || spell == SpellRegistry.none()) return false;
         RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
@@ -167,6 +167,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public boolean castSpellAt(ServerLevel sl, Vec3 aimTarget, @Nullable LivingEntity target, int remainingDepth) {
+        if (hasPendingLinkMove()) return false;
         AbstractSpell spell = getActiveSpell();
         if (spell == null || spell == SpellRegistry.none()) return false;
         RADataReload.SpellBehavior beh = RADataReload.getSpellBehavior(spell.getSpellResource());
@@ -181,6 +182,11 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         Vec3 castOrigin = castOrigin();
         Vec3 lookDir = aimTarget.subtract(castOrigin);
         if (lookDir.lengthSqr() < 1e-4) lookDir = new Vec3(0, 0, 1);
+        Vec3 feet = ArraySight.underfoot(sl, spell, castOrigin, lookDir, target);
+        if (feet != null) {
+            castOrigin = feet;
+            lookDir = ArraySight.DOWN;
+        }
 
         ArrayCasterEntity caster = RAEntities.ARRAY_CASTER.get().create(sl);
         if (caster == null) return false;
@@ -196,10 +202,9 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
             setChanged();
             return false;
         }
-        setChanged();
-
         int baseCd = Math.max(20, spell.getSpellCooldown());
         cooldownTicks = Math.max(10, (int) (baseCd * RAConfig.COOLDOWN_MULTIPLIER.get() * beh.cooldownMultiplier()));
+        setChanged();
 
         var style = RADataReload.getSchoolStyle(RADataReload.schoolOf(spell));
         RANetwork.sendToTracking(sl, worldPosition, new RANetwork.CastBloomPulse(worldPosition, style.primaryColor()));
@@ -228,9 +233,9 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         ISpellContainer spells = ArraySpells.spellsOn(held);
         boolean acts = (sneaking && held.isEmpty()) || spells != null;
         if (level.isClientSide || !acts) return acts;
-        if (!DeviceAccess.mayChange(level, ownerUuid, player)) return true;
+        if (!DeviceAccess.mayChange(level, getLockOwner(), player)) return true;
         // Only a click that changes the block claims one with no owner yet
-        if (ownerUuid == null) { ownerUuid = player.getUUID(); setChanged(); }
+        if (ownerUuid == null) { ownerUuid = player.getUUID(); openToAll = true; setChanged(); }
 
         // Imprint from Spellbook (does NOT consume book)
         if (spells != null && held.getItem() instanceof SpellBook) {
@@ -319,6 +324,10 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
     }
 
     public void setOwnerUuid(@Nullable UUID uuid) { this.ownerUuid = uuid; setChanged(); }
+
+    /** The owner the access setting guards. A block with no saved owner stays open after a player claims it. */
+    @Nullable
+    public UUID getLockOwner() { return openToAll ? null : ownerUuid; }
     @Nullable public UUID getOwnerUuid() { return ownerUuid; }
     public void setLinkedWellPos(@Nullable BlockPos pos) { this.linkedWellPos = pos; syncToClient(); }
     public void setChainTargetPos(@Nullable BlockPos pos) { this.chainTargetPos = pos; syncToClient(); }
@@ -345,6 +354,17 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         return 1.0f - (age / 18f);
     }
 
+    @Override
+    protected boolean remapLinks(MovedLinks links) {
+        BlockPos well = links.target(linkedWellPos, ArcaneWellBlockEntity.class);
+        BlockPos chain = links.target(chainTargetPos, IChainTriggerable.class);
+        if (links.waiting()) return false;
+        linkedWellPos = well;
+        chainTargetPos = chain;
+        return true;
+    }
+
+    @Override
     public void syncToClient() {
         if (level != null && !level.isClientSide) {
             setChanged();
@@ -361,6 +381,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
         tag.putInt("SpellLevel", imprintedSpellLevel);
         tag.putString("TargetMode", targetMode.name());
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
+        if (openToAll) tag.putBoolean("OpenToAll", true);
         if (linkedWellPos != null) tag.put("WellPos", PosTag.write(linkedWellPos));
         if (chainTargetPos != null) tag.put("ChainPos", PosTag.write(chainTargetPos));
     }
@@ -378,6 +399,7 @@ public class SpellPylonBlockEntity extends BlockEntity implements IChainTriggera
             targetMode = TargetMode.HOSTILE;
         }
         ownerUuid = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        openToAll = tag.getBoolean("OpenToAll");
         linkedWellPos = PosTag.read(tag, "WellPos");
         chainTargetPos = PosTag.read(tag, "ChainPos");
     }

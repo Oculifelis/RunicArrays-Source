@@ -18,6 +18,8 @@ public final class ArraySpells {
     }
 
     private static final TagKey<AbstractSpell> ATTACK = tag("array_attacks");
+    private static final TagKey<AbstractSpell> AIMED = tag("array_aimed_spells");
+    private static final TagKey<AbstractSpell> UNDERFOOT = tag("array_underfoot_spells");
     private static final TagKey<AbstractSpell> ALLY = tag("array_ally_spells");
     private static final TagKey<AbstractSpell> HEALS = tag("array_heals");
     private static final TagKey<AbstractSpell> BLOCKED = tag("blacklisted_spells");
@@ -27,6 +29,15 @@ public final class ArraySpells {
                 || RADataReload.getSpellBehavior(spell.getSpellResource()).disabled()) return false;
         var holder = SpellRegistry.REGISTRY.get().getHolder(spell).orElse(null);
         return holder != null && !holder.is(BLOCKED) && holder.is(ally ? ALLY : ATTACK);
+    }
+
+    public static boolean aimsAtTrigger(AbstractSpell spell) {
+        return SpellRegistry.REGISTRY.get().getHolder(spell).map(holder -> holder.is(AIMED)).orElse(false);
+    }
+
+    /** Opens where its caster looks and works above that point, so arrays point it at the ground under the target. */
+    public static boolean opensUnderfoot(AbstractSpell spell) {
+        return SpellRegistry.REGISTRY.get().getHolder(spell).map(holder -> holder.is(UNDERFOOT)).orElse(false);
     }
 
     public static boolean canLoad(AbstractSpell spell) {

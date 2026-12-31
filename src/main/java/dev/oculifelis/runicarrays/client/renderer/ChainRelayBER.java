@@ -6,7 +6,7 @@ import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import com.mojang.math.Axis;
 import dev.oculifelis.runicarrays.client.RAPartModels;
 import dev.oculifelis.runicarrays.client.CircleGeometry;
-import dev.oculifelis.runicarrays.client.RunicVfx;
+import dev.oculifelis.runicarrays.client.StarLine;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import dev.oculifelis.runicarrays.config.RAConfig;
@@ -54,9 +54,9 @@ public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity>
                 Vec3 end = Vec3.atCenterOf(target.subtract(origin));
                 RADataReload.VfxPalette pal = RADataReload.clientPalette();
                 int c = pal.chainTether();
-                RunicVfx.drawTether(pose, buf, start, end, 0.35,
+                StarLine.drawTether(pose, buf, start, end, 0.35,
                         RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c), RADataReload.VfxPalette.b(c),
-                        0.42f, pal.tetherWidth(), pal.beadCore(), pal.beadSize() * 0.8f, time);
+                        0.42f, pal.beadCore(), pal.beadSize() * 0.8f, time);
             }
         }
 
@@ -65,13 +65,7 @@ public class ChainRelayBER implements BlockEntityRenderer<ChainRelayBlockEntity>
             float t = ((now - pulse.startTick()) + partialTick) / (float) pulse.durationTicks();
             if (t < 0f || t > 1f) continue;
             Vec3 end = Vec3.atCenterOf(pulse.targetPos().subtract(origin));
-            Vec3 mid = start.lerp(end, 0.5).add(0, 0.35, 0);
-            double u = 1.0 - t;
-            Vec3 p = start.scale(u * u).add(mid.scale(2.0 * u * t)).add(end.scale(t * t));
-            int c = pulse.color();
-            float size = RADataReload.clientPalette().beadSize() * 1.8f;
-            RunicVfx.drawBead(pose, buf, p, size, RADataReload.VfxPalette.r(c), RADataReload.VfxPalette.g(c),
-                    RADataReload.VfxPalette.b(c), RADataReload.clientPalette().beadCore(), 0.98f);
+            StarLine.drawPulse(pose, buf, start, end, 0.35, t, pulse.color(), RADataReload.clientPalette().beadCore(), time);
         }
     }
 

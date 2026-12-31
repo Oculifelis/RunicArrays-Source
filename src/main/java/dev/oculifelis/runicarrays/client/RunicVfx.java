@@ -1,6 +1,5 @@
 package dev.oculifelis.runicarrays.client;
 
-import dev.oculifelis.runicarrays.config.RAConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -81,71 +80,6 @@ public final class RunicVfx {
         vc.vertex(m,  r, 0f,  r).color(red, green, blue, alpha).uv(1f, 1f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
         vc.vertex(m, -r, 0f,  r).color(red, green, blue, alpha).uv(0f, 1f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
         vc.vertex(m, -r, 0f, -r).color(red, green, blue, alpha).uv(0f, 0f).overlayCoords(ov).uv2(light).normal(last.normal(), 0, -1, 0).endVertex();
-    }
-
-    /**
-     * Mana tether: a soft glow sleeve around a thin bright thread on a sagging curve, with two beads that glide along it.
-     * Lightning blending is additive, so the sleeve brightens what is behind it instead of hiding it.
-     */
-    public static void drawTether(PoseStack pose, MultiBufferSource buf, Vec3 start, Vec3 end, double sag,
-                                  float r, float g, float b, float alpha, float width, int beadRgb, float beadSize, double time) {
-        Vec3 mid = start.lerp(end, 0.5).add(0, sag, 0);
-        int segs = 16;
-        float shimmer = 0.85f + 0.15f * (float) Math.sin(time * 0.21);
-        Vec3 prev = start;
-        for (int i = 1; i <= segs; i++) {
-            Vec3 p = curve(start, mid, end, (double) i / segs);
-            drawRibbon(pose, buf, prev, p, r * 0.6f, g * 0.6f, b * 0.7f, alpha * 0.5f * shimmer, width * 2.6f);
-            drawRibbon(pose, buf, prev, p, Math.min(1f, r + 0.18f), Math.min(1f, g + 0.18f), Math.min(1f, b + 0.18f), alpha, width * 0.55f);
-            prev = p;
-        }
-        if (beadSize <= 0f) return;
-        double length = start.distanceTo(end) + Math.abs(sag);
-        float speed = (float) (0.06 / Math.max(1.0, length * 0.5));      // about the same blocks per tick on any length
-        int beadCount = (int) Math.round(2 * RAConfig.PARTICLE_DENSITY.get());
-        for (int k = 0; k < beadCount; k++) {
-            float t = (float) ((time * speed + (double) k / beadCount) % 1.0);
-            float fade = Math.min(1f, Math.min(t, 1f - t) * 8f);         // grow out of the source, shrink into the target
-            Vec3 p = curve(start, mid, end, t);
-            drawBead(pose, buf, p, beadSize * fade, r, g, b, beadRgb, alpha + 0.4f);
-        }
-    }
-
-    /** A travelling bead: a tinted glow shell around a small pale core. */
-    public static void drawBead(PoseStack pose, MultiBufferSource buf, Vec3 p, float size, float r, float g, float b, int coreRgb, float alpha) {
-        if (size <= 0.001f) return;
-        float a = Math.min(1f, alpha);
-        drawCrystal(pose, buf, p.x, p.y, p.z, size * 1.9f, size * 1.9f, r * 0.8f, g * 0.8f, b * 0.9f, a * 0.6f);
-        // pale core, leaning a third of the way toward the tether colour so each tether keeps its own bead
-        drawCrystal(pose, buf, p.x, p.y, p.z, size, size * 1.15f,
-                RADataReload.VfxPalette.r(coreRgb) * 0.65f + r * 0.35f,
-                RADataReload.VfxPalette.g(coreRgb) * 0.65f + g * 0.35f,
-                RADataReload.VfxPalette.b(coreRgb) * 0.65f + b * 0.35f, a);
-    }
-
-    public static Vec3 curve(Vec3 start, Vec3 mid, Vec3 end, double t) {
-        double u = 1.0 - t;
-        return start.scale(u * u).add(mid.scale(2.0 * u * t)).add(end.scale(t * t));
-    }
-
-    public static void drawCrystal(PoseStack pose, MultiBufferSource buf, double cx, double cy, double cz,
-                                   float radius, float halfHeight, float r, float g, float b, float a) {
-        VertexConsumer vc = buf.getBuffer(RenderType.lightning());
-        Matrix4f m = pose.last().pose();
-        Vec3 top = new Vec3(cx, cy + halfHeight, cz);
-        Vec3 bot = new Vec3(cx, cy - halfHeight, cz);
-        Vec3[] ring = {
-                new Vec3(cx + radius, cy, cz),
-                new Vec3(cx, cy, cz + radius),
-                new Vec3(cx - radius, cy, cz),
-                new Vec3(cx, cy, cz - radius)
-        };
-        for (int i = 0; i < 4; i++) {
-            Vec3 p0 = ring[i];
-            Vec3 p1 = ring[(i + 1) % 4];
-            emitQuad(m, vc, top, top, p1, p0, r, g, b, a);
-            emitQuad(m, vc, bot, bot, p0, p1, r * 0.78f, g * 0.78f, b * 0.92f, a);
-        }
     }
 
     public static void drawRing(PoseStack pose, MultiBufferSource buf, double cx, double cy, double cz,

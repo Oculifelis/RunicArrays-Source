@@ -7,6 +7,8 @@ import dev.oculifelis.runicarrays.data.RADataReload;
 import dev.oculifelis.runicarrays.block.entity.ChainRelayBlockEntity;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.ArrayDeque;
 import dev.oculifelis.runicarrays.block.entity.PocketArrayMarkerBlockEntity;
 import dev.oculifelis.runicarrays.block.entity.SpellCircleNodeBlockEntity;
@@ -15,6 +17,7 @@ import dev.oculifelis.runicarrays.config.RAConfig;
 import dev.oculifelis.runicarrays.registry.RABlocks;
 import dev.oculifelis.runicarrays.registry.RADataComponents;
 import dev.oculifelis.runicarrays.registry.RAItems;
+import dev.oculifelis.runicarrays.registry.RATags;
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
@@ -39,8 +42,16 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import io.redspace.ironsspellbooks.setup.PacketDistributor;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
 import java.util.List;
@@ -137,7 +148,7 @@ public class PocketArrayItem extends Item {
                 int legacyOffset = i == 1 ? 2 : i == 2 ? -2 : 0;
                 BlockPos pos = base.offset(e.contains("X") ? e.getInt("X") : legacyOffset, e.getInt("Y"), e.getInt("Z"));
                 if (!positions.add(pos) || !level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
-                        || !level.isLoaded(pos) || !level.getBlockState(pos).isAir()
+                        || !level.isLoaded(pos) || !makesRoom(level.getBlockState(pos))
                         || !level.mayInteract(sp, pos) || !sp.mayUseItemAt(pos, ctx.getClickedFace(), stack)) {
                     sp.displayClientMessage(Component.translatable("message.runicarrays.pocket_blocked"), true);
                     return InteractionResult.FAIL;
@@ -155,14 +166,30 @@ public class PocketArrayItem extends Item {
                 return InteractionResult.FAIL;
             }
             List<BlockPos> placed = new ArrayList<>();
+            Map<BlockPos, BlockState> broken = new LinkedHashMap<>();
             for (Placement part : plan) {
-                boolean created = level.getBlockState(part.pos()).isAir()
-                        && level.setBlock(part.pos(), RABlocks.POCKET_ARRAY_MARKER.get().defaultBlockState(), Block.UPDATE_ALL);
-                if (created) placed.add(part.pos());
-                if (!created || !(level.getBlockEntity(part.pos()) instanceof PocketArrayMarkerBlockEntity marker)) {
+                BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, part.pos());
+                BlockState there = level.getBlockState(part.pos());
+                BlockPos half = otherHalf(level, part.pos(), there);
+                // The other half of a tall plant would pop off as an item, so it is not told and goes right after the marker stands.
+                boolean created = makesRoom(there) && level.setBlock(part.pos(), RABlocks.POCKET_ARRAY_MARKER.get().defaultBlockState(),
+                        half == null ? Block.UPDATE_ALL : Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE);
+                if (created) {
+                    placed.add(part.pos());
+                    if (!there.isAir()) broken.put(part.pos(), there);
+                    if (half != null) {
+                        broken.put(half, level.getBlockState(half));
+                        level.setBlock(half, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    }
+                }
+                // The game asks protection mods about the first marker only, and the others can stand in somebody's claim.
+                boolean refused = created && placed.size() > 1 && ForgeEventFactory.onBlockPlace(sp, before, ctx.getClickedFace());
+                if (!created || refused || !(level.getBlockEntity(part.pos()) instanceof PocketArrayMarkerBlockEntity marker)) {
                     for (BlockPos pos : placed) {
                         if (level.getBlockState(pos).is(RABlocks.POCKET_ARRAY_MARKER.get())) level.removeBlock(pos, false);
                     }
+                    broken.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_ALL));
+                    if (refused) sp.displayClientMessage(Component.translatable("message.runicarrays.pocket_blocked"), true);
                     return InteractionResult.FAIL;
                 }
                 marker.configure(part.id(), part.spellLevel(), sp.getUUID(), placed.size() * 10);
@@ -172,12 +199,27 @@ public class PocketArrayItem extends Item {
                 magicData.setMana(magicData.getMana() - charged);
                 PacketDistributor.sendToPlayer(sp, new SyncManaPacket(magicData));
             }
+            broken.forEach((pos, state) -> level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state)));
             startCooldown(sp);
             refundIfUndone(sp, placed, charged);
             level.playSound(null, base, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8f, 1.4f);
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Air, or a plant or thin snow that a marker breaks for good. Snow of two layers and more stays in the way. */
+    private static boolean makesRoom(BlockState state) {
+        return state.isAir() || (state.is(RATags.POCKET_ARRAY_BREAKS)
+                && !(state.hasProperty(SnowLayerBlock.LAYERS) && state.getValue(SnowLayerBlock.LAYERS) > 1));
+    }
+
+    /** Where the other half of a two-block plant stands, null for everything else. */
+    @Nullable
+    private static BlockPos otherHalf(Level level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof DoublePlantBlock)) return null;
+        BlockPos other = state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+        return level.getBlockState(other).is(state.getBlock()) ? other : null;
     }
 
     /** Starts the wait and keeps its end in the player's saved data: the game itself forgets item cooldowns on a relog. */

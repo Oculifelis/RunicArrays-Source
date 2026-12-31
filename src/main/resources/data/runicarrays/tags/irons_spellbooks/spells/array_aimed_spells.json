@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "irons_spellbooks:acupuncture",
+    "irons_spellbooks:arrow_volley",
+    "irons_spellbooks:black_hole",
+    "irons_spellbooks:blizzard",
+    "irons_spellbooks:chain_creeper",
+    "irons_spellbooks:chain_lightning",
+    "irons_spellbooks:fang_swirl",
+    "irons_spellbooks:firefly_swarm",
+    "irons_spellbooks:lightning_bolt",
+    "irons_spellbooks:poison_splash",
+    "irons_spellbooks:root",
+    "irons_spellbooks:scorch",
+    "irons_spellbooks:sculk_tentacles",
+    "irons_spellbooks:slow",
+    "irons_spellbooks:sunbeam"
+  ]
+}

@@ -1,5 +1,6 @@
 package dev.oculifelis.runicarrays.config;
 
+import dev.oculifelis.runicarrays.block.entity.DeviceAccess;
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
 import com.electronwill.nightconfig.core.io.ParsingException;
@@ -33,7 +34,7 @@ public final class RAConfig {
     public static final ForgeConfigSpec.ConfigValue<Boolean> OWNER_MANA_FALLBACK;
     public static final ForgeConfigSpec.IntValue OWNER_MANA_RANGE;
     public static final ForgeConfigSpec.ConfigValue<Boolean> MIRROR_BEAMS;
-    public static final ForgeConfigSpec.ConfigValue<Boolean> OWNER_ONLY_DEVICES;
+    public static final ForgeConfigSpec.EnumValue<DeviceAccess.Access> DEVICE_ACCESS;
 
     public static final ForgeConfigSpec.DoubleValue CIRCLE_BLOOM_OPACITY;
     public static final ForgeConfigSpec.ConfigValue<Boolean> RENDER_IDLE_TETHERS;
@@ -112,8 +113,8 @@ public final class RAConfig {
                 .defineInRange("ownerManaRange", 24, 1, 256);
         MIRROR_BEAMS = server.comment("Ward Mirrors turn instant ray spells listed in runicarrays/mirror_beams.")
                 .define("mirrorBeams", true, ON_OFF);
-        OWNER_ONLY_DEVICES = server.comment("Only the owner, the owner's teammates and operators can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. Off lets anyone do so.")
-                .define("ownerOnlyDevices", false, ON_OFF);
+        DEVICE_ACCESS = server.comment("Who can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. OWNER is the player who placed it. TEAM adds that player's scoreboard team. EVERYONE lets anyone. Operators always can, and a block with no saved owner is open to everyone.")
+                .defineEnum("deviceAccess", DeviceAccess.Access.TEAM);
         server.pop();
         SERVER_SPEC = server.build();
 
@@ -125,8 +126,8 @@ public final class RAConfig {
                 .define("renderIdleTethers", true, ON_OFF);
         GLOWING_CRYSTALS = client.comment("Floating crystals, mirror rings, relay pips and pocket array markers light themselves. Off: they take the light around the block.")
                 .define("glowingCrystals", true, ON_OFF);
-        PARTICLE_DENSITY = client.comment("Multiplies how many beads travel along mana and chain tethers. 0 hides them.",
-                        "Particles from spells and from filling a well follow the game's own Particles setting.")
+        PARTICLE_DENSITY = client.comment("Multiplies how many bright stretches run along mana and chain tethers. 0 hides them.",
+                        "The game's own Particles setting also applies: half on Decreased, none on Minimal.")
                 .defineInRange("particleDensity", 1.0, 0.0, 2.0);
         client.pop();
         CLIENT_SPEC = client.build();

@@ -23,9 +23,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-import com.fundamentum.guide.GuidePage;
-import com.fundamentum.guide.Guides;
-import com.fundamentum.port.FId;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
@@ -35,6 +32,24 @@ import java.util.List;
 @GameTestHolder("runicarrays_test")
 @PrefixGameTestTemplate(false)
 public class RunicArraysGameTests {
+
+    @GameTest(template = "empty", timeoutTicks = 20)
+    public static void spellPowerRecoversAfterZeroScale(GameTestHelper helper) {
+        var caster = dev.oculifelis.runicarrays.registry.RAEntities.ARRAY_CASTER.get().create(helper.getLevel());
+        var power = caster.getAttribute(io.redspace.ironsspellbooks.api.registry.AttributeRegistry.SPELL_POWER.get());
+        double base = power.getBaseValue();
+        caster.setSpellPowerScale(1);
+        helper.assertTrue(power.getBaseValue() == base, "Scale one must keep the original spell power");
+        caster.setSpellPowerScale(0);
+        helper.assertTrue(power.getBaseValue() == 0, "Scale zero must remove spell power");
+        caster.setSpellPowerScale(1);
+        helper.assertTrue(power.getBaseValue() == base, "Scale one must restore the original spell power");
+        caster.setSpellPowerScale(-1);
+        helper.assertTrue(power.getBaseValue() == 0, "Negative scale must count as zero");
+        caster.setSpellPowerScale(Double.NaN);
+        helper.assertTrue(power.getBaseValue() == 0, "Non-finite scale must count as zero");
+        helper.succeed();
+    }
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void pylonCastsFireboltViaWellMana(GameTestHelper helper) {
@@ -256,11 +271,6 @@ public class RunicArraysGameTests {
         helper.succeed();
     }
 
-    private static boolean isItem(FId id) {
-        ResourceLocation rl = new ResourceLocation(id.namespace(), id.path());
-        return BuiltInRegistries.ITEM.containsKey(rl);
-    }
-
     /**
      * The Fundamentum guide, as the client builds it for this run's switches, parses with no problems; the book,
      * every shown chapter and every shown page have a registered item icon; every item a shown page names exists;
@@ -268,76 +278,7 @@ public class RunicArraysGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 80)
     public static void guidePagesLoad(GameTestHelper helper) throws Exception {
-        Guides.Library lib = FeatureGate.guideNow();
-        if (!lib.problems().isEmpty()) {
-            helper.fail("Guide problems: " + lib.problems());
-            return;
-        }
-        Guides.Book book = lib.books().get("runicarrays");
-        if (book == null || book.chapters().size() != 4 || lib.pages().size() != FeatureGate.GUIDE_PAGES.size()) {
-            helper.fail("Expected one Runic Arrays book with 4 chapters and " + FeatureGate.GUIDE_PAGES.size() + " pages");
-            return;
-        }
-        if (book.icon() == null || !isItem(book.icon())) {
-            helper.fail("Guide book icon is not an item: " + book.icon());
-            return;
-        }
-        if (Guides.books(lib, FeatureGate.EVERYTHING).isEmpty()) {
-            helper.fail("The Runic Arrays guide shows no pages");
-            return;
-        }
-        boolean allOn = java.util.Arrays.stream(dev.oculifelis.runicarrays.config.RAFeatures.values()).allMatch(dev.oculifelis.runicarrays.config.RAFeatures::on);
-        if (allOn && Guides.chapters(lib, "runicarrays", FeatureGate.EVERYTHING).size() != 4) {
-            helper.fail("With every group on all 4 guide chapters should show");
-            return;
-        }
-        for (Guides.Chapter c : Guides.chapters(lib, "runicarrays", FeatureGate.EVERYTHING)) {
-            if (c.icon() == null || !isItem(c.icon())) {
-                helper.fail("Shown chapter " + c.id() + " icon is not an item: " + c.icon());
-                return;
-            }
-        }
-        for (GuidePage page : lib.pages().values()) {
-            for (GuidePage.Block block : page.blocks()) {
-                for (GuidePage.Span span : GuidePage.spans(block)) {
-                    if (span.link() != null && !lib.pages().containsKey(span.link())) {
-                        helper.fail(page.id() + " links to a missing page: " + span.link());
-                        return;
-                    }
-                }
-            }
-            if (!Guides.visible(lib, page, FeatureGate.EVERYTHING)) continue;
-            if (page.icon() != null && !isItem(page.icon())) {
-                helper.fail(page.id() + " icon is not an item: " + page.icon());
-                return;
-            }
-            for (FId item : page.items()) {
-                if (!isItem(item)) {
-                    helper.fail(page.id() + " names an unknown item: " + item);
-                    return;
-                }
-            }
-            for (GuidePage.Block block : page.blocks()) {
-                if (block instanceof GuidePage.ItemEmbed embed) {
-                    for (FId item : embed.items()) {
-                        if (!isItem(item)) {
-                            helper.fail(page.id() + " shows an unknown item: " + item);
-                            return;
-                        }
-                    }
-                }
-            }
-        }
-        String[] covered = {"spell_pylon", "spell_circle_node", "ward_mirror", "arcane_well", "chain_relay",
-                "attuning_wand", "redirect_lens", "split_lens", "overcharge_lens", "pocket_array"};
-        for (String item : covered) {
-            if (!FeatureGate.usable(item)) continue;
-            if (Guides.pageFor(lib, FId.of("runicarrays", item), FeatureGate.EVERYTHING) == null) {
-                helper.fail("No guide page explains runicarrays:" + item);
-                return;
-            }
-        }
-        helper.succeed();
+        if (FeatureGate.guideInstalled(helper)) GuideChecks.pagesLoad(helper);
     }
 
     @GameTest(template = "empty", timeoutTicks = 20)

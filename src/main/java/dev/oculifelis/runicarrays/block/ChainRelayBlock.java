@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class ChainRelayBlock extends UsableEntityBlock {
+public class ChainRelayBlock extends LinkedArrayBlock {
     private static final VoxelShape SHAPE = Shapes.or(Block.box(3, 0, 3, 13, 2, 13), Block.box(4, 2, 4, 12, 13, 12));
 
     public ChainRelayBlock(Properties props) { super(props); }

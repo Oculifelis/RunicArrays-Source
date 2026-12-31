@@ -20,6 +20,7 @@
   "message.runicarrays.mirror_angle": "Ward Mirror Aim: Yaw %s°, Pitch %s°",
   "message.runicarrays.mirror_mode": "Ward Mirror Mode: %s",
   "message.runicarrays.not_owner": "Only the owner and their team can change this.",
+  "message.runicarrays.not_owner_only": "Only the owner can change this.",
   "mode.runicarrays.target.hostile": "Hostile",
   "mode.runicarrays.target.boss": "Boss",
   "mode.runicarrays.target.ally": "Ally",
@@ -84,5 +85,19 @@
   "pack.runicarrays.feature_off.ward_mirrors": "Runic Arrays: Ward Mirrors switched off",
   "pack.runicarrays.feature_off.arcane_wells": "Runic Arrays: Arcane Wells switched off",
   "pack.runicarrays.feature_off.chain_relays": "Runic Arrays: Chain Relays switched off",
-  "pack.runicarrays.feature_off.pocket_arrays": "Runic Arrays: Pocket Arrays switched off"
+  "pack.runicarrays.feature_off.pocket_arrays": "Runic Arrays: Pocket Arrays switched off",
+  "config.jade.plugin_runicarrays.spell_pylon": "Spell Pylon",
+  "config.jade.plugin_runicarrays.spell_circle": "Spell Circle Node",
+  "config.jade.plugin_runicarrays.chain_relay": "Chain Relay",
+  "config.jade.plugin_runicarrays.ward_mirror": "Ward Mirror",
+  "runicarrays.jade.spell": "Spell: %s (level %s)",
+  "runicarrays.jade.no_spell": "Spell: None",
+  "runicarrays.jade.target": "Target: %s",
+  "runicarrays.jade.trigger": "Trigger: %s",
+  "runicarrays.jade.well_linked": "Well linked",
+  "runicarrays.jade.well_unlinked": "No well linked",
+  "runicarrays.jade.delay": "Delay: %s s",
+  "runicarrays.jade.targets": "Targets: %s",
+  "runicarrays.jade.lens": "Lens: %s",
+  "runicarrays.jade.angles": "Yaw: %s°, Pitch: %s°"
 }

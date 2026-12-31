@@ -19,7 +19,7 @@ repositories {
         url = 'https://api.modrinth.com/maven'
         content { includeGroup 'maven.modrinth' }
     }
-    // Fundamentum, the shared core mod. Required dependency: the guide pages use its guide. Its Maven folder comes from
+    // Fundamentum, the shared core mod. Optional: it only shows the guide book. Its Maven folder comes from
     // -Pfundamentum_repo=<path>, a Fundamentum checkout beside this one, or the local Maven cache.
     def fundamentumRepo = findProperty('fundamentum_repo') ?: ["$rootDir/../Fundamentum/repo", "$rootDir/../../Fundamentum/repo"].find { file(it).exists() }
     if (fundamentumRepo) maven { url = uri(fundamentumRepo); content { includeGroup 'com.fundamentum' } }
@@ -39,7 +39,9 @@ sourceSets {
 
 dependencies {
     modCompileOnly "maven.modrinth:jade:${jade_version}"
-    modImplementation "com.fundamentum:fundamentum-forge:${fundamentum_version}"
+    // Only the GameTests compile against it; -PnoFundamentum starts the game without it
+    modCompileOnly "com.fundamentum:fundamentum-forge:${fundamentum_version}"
+    if (!project.hasProperty('noFundamentum')) modRuntimeOnly "com.fundamentum:fundamentum-forge:${fundamentum_version}"
     modImplementation "io.redspace:irons_spellbooks:${irons_spellbooks_version}"
     modImplementation "software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}"
     modImplementation "top.theillusivec4.curios:curios-forge:${curios_version}"
@@ -86,6 +88,7 @@ legacyForge {
         configureEach {
             logLevel = org.slf4j.event.Level.INFO
             jvmArgument '-Xmx3G'
+            if (project.hasProperty('noFundamentum')) systemProperty 'runicarrays.expectNoFundamentum', 'true'
             // Iron's Spells, Curios and Fundamentum ship mixins with SRG refmaps
             systemProperty 'mixin.env.remapRefMap', 'true'
             systemProperty 'mixin.env.refMapRemappingFile', file('build/moddev/artifacts/intermediateToNamed.srg').absolutePath
@@ -102,6 +105,7 @@ legacyForge {
 }
 
 legacyForge.runs.client.loadedMods = [legacyForge.mods.runicarrays, legacyForge.mods.runicarrays_test]
+legacyForge.runs.server.loadedMods = [legacyForge.mods.runicarrays]
 legacyForge.runs.gameTestServer.loadedMods = [legacyForge.mods.runicarrays, legacyForge.mods.runicarrays_test]
 legacyForge.runs.gameTestServerOff.loadedMods = [legacyForge.mods.runicarrays, legacyForge.mods.runicarrays_test]
 

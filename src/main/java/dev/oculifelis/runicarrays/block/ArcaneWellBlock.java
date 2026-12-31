@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class ArcaneWellBlock extends UsableEntityBlock {
+public class ArcaneWellBlock extends LinkedArrayBlock {
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 12, 14);
 
     public ArcaneWellBlock(Properties props) { super(props); }
