@@ -76,6 +76,9 @@ public class SpellPylonBlockEntity extends LinkedArrayBlockEntity implements ICh
     @Nullable
     private LivingEntity burnTarget;
     private long burnUntil = -1;
+    /** A burn that starts before chainUntil comes from a chain pulse and passes on only the hops that pulse had left. */
+    private long chainUntil = -1;
+    private int chainDepth;
     private boolean burning;
 
     public SpellPylonBlockEntity(BlockPos pos, BlockState state) {
@@ -134,7 +137,7 @@ public class SpellPylonBlockEntity extends LinkedArrayBlockEntity implements ICh
         boolean was = heldCast.burning();
         boolean on = heldCast.burn(sl, worldPosition, resolveWell(sl), ownerUuid, spell, imprintedSpellLevel, castOrigin(), look, burnTarget);
         showBurning(on);
-        if (on && !was) triggerNext(sl, RAConfig.MAX_CHAIN_DEPTH.get());
+        if (on && !was) triggerNext(sl, now <= chainUntil ? chainDepth : RAConfig.MAX_CHAIN_DEPTH.get());
     }
 
     /** Puts out a held spell. Also called when the block is broken. */
@@ -219,6 +222,8 @@ public class SpellPylonBlockEntity extends LinkedArrayBlockEntity implements ICh
             if (targetMode == TargetMode.ALLY || heldCast.burning() || findTarget(sl, spell, RADataReload.heldSpell(spell).range(), true) == null
                     || !ArrayMana.canPay(sl, worldPosition, resolveWell(sl), ownerUuid, HeldCast.stepCost(spell, imprintedSpellLevel))) return false;
             burnUntil = sl.getGameTime() + 40;
+            chainUntil = burnUntil;
+            chainDepth = remainingDepth - 1;
             scanDelay = 0;
             return true;
         }

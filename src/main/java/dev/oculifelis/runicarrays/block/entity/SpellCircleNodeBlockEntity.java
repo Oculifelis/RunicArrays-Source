@@ -92,6 +92,9 @@ public class SpellCircleNodeBlockEntity extends LinkedArrayBlockEntity implement
     private final HeldCast heldCast = new HeldCast();
     private final HeldCast.Glow clientGlow = new HeldCast.Glow();
     private long burnUntil = -1;
+    /** A burn that starts before chainUntil comes from a chain pulse and passes on only the hops that pulse had left. */
+    private long chainUntil = -1;
+    private int chainDepth;
     private boolean burning;
     /** The Array Keystone this circle belongs to right now. While that array charges or fires, the circle's own spell waits. */
     @Nullable
@@ -229,7 +232,7 @@ public class SpellCircleNodeBlockEntity extends LinkedArrayBlockEntity implement
         boolean on = heldCast.burn(sl, worldPosition, resolveWell(sl), ownerUuid, spell, spellLevel,
                 Vec3.atCenterOf(worldPosition).add(dir.scale(0.45)), dir, null);
         showBurning(on);
-        if (on && !was) triggerNext(sl, RAConfig.MAX_CHAIN_DEPTH.get());
+        if (on && !was) triggerNext(sl, now <= chainUntil ? chainDepth : RAConfig.MAX_CHAIN_DEPTH.get());
     }
 
     /** Puts out a held spell. Also called when the block is broken. */
@@ -356,6 +359,8 @@ public class SpellCircleNodeBlockEntity extends LinkedArrayBlockEntity implement
         if (ArraySpells.held(spell)) {
             if (heldCast.burning() || !ArrayMana.canPay(sl, worldPosition, resolveWell(sl), ownerUuid, HeldCast.stepCost(spell, spellLevel))) return false;
             burnUntil = sl.getGameTime() + 40;
+            chainUntil = burnUntil;
+            chainDepth = remainingDepth - 1;
             return true;
         }
         return castAlongNormal(sl, null, remainingDepth - 1);

@@ -85,7 +85,7 @@ public final class RAConfig {
 
         ModConfigSpec.Builder server = new ModConfigSpec.Builder();
         server.push("casting");
-        MANA_COST_MULTIPLIER = server.comment("Multiplies the mana a pylon or spell circle spends on each cast.")
+        MANA_COST_MULTIPLIER = server.comment("Multiplies the mana a pylon or spell circle spends on each cast, and the mana an Array Keystone needs for a full charge.")
                 .defineInRange("manaCostMultiplier", 1.25, 0.1, 10.0);
         COOLDOWN_MULTIPLIER = server.comment("Multiplies the cooldown between casts of a pylon or circle.")
                 .defineInRange("cooldownMultiplier", 1.25, 0.2, 10.0);
@@ -111,7 +111,7 @@ public final class RAConfig {
                 .defineInRange("ownerManaRange", 24, 1, 256);
         MIRROR_BEAMS = server.comment("Ward Mirrors turn instant ray spells listed in runicarrays/mirror_beams.")
                 .define("mirrorBeams", true, ON_OFF);
-        DEVICE_ACCESS = server.comment("Who can change a Spell Pylon, Spell Circle, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. OWNER is the player who placed it. TEAM adds that player's scoreboard team. EVERYONE lets anyone. Operators always can, and a block with no saved owner is open to everyone.")
+        DEVICE_ACCESS = server.comment("Who can change a Spell Pylon, Spell Circle, Array Keystone, Ward Mirror or Chain-Cast Relay (scroll, mode, angle, lens and links), or link an Arcane Well to a block. OWNER is the player who placed it. TEAM adds that player's scoreboard team. EVERYONE lets anyone. Operators always can, and a block with no saved owner is open to everyone.")
                 .defineEnum("deviceAccess", DeviceAccess.Access.TEAM);
         STRIDE_MODE = server.comment("Spell Circles have a Stride mode: the player who steps on one casts its movement or self spell, paid by the linked well.",
                         "The spells are listed in the spell tag runicarrays:array_stride_spells. Sneaking players are skipped.",

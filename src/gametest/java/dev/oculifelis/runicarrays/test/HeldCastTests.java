@@ -245,4 +245,27 @@ public class HeldCastTests {
             h.succeed();
         });
     }
+
+    /** A held spell lit by a chain pulse passes on what that pulse had left, not a fresh chain. */
+    @GameTest(template = "empty", timeoutTicks = 160)
+    public static void heldSpellSpendsAHop(GameTestHelper h) {
+        if (!FeatureGate.need(h, RAFeatures.SPELL_CIRCLES, RAFeatures.ARCANE_WELLS)) return;
+        AbstractSpell spell = SpellRegistry.CONE_OF_COLD_SPELL.get();
+        SpellCircleNodeBlockEntity first = circle(h, spell, TriggerMode.CHAIN_ONLY, 1000);
+        BlockPos next = new BlockPos(0, 2, 4);
+        h.setBlock(next, RABlocks.SPELL_CIRCLE_NODE.get());
+        SpellCircleNodeBlockEntity second = h.getBlockEntity(next);
+        second.setSpellDirect(spell.getSpellResource(), 1);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        for (int i = 0; i < 8 && second.getTriggerMode() != TriggerMode.CHAIN_ONLY; i++) second.cycleTriggerMode(player);
+        second.setLinkedWellPos(h.absolutePos(WELL));
+        first.setChainTargetPos(h.absolutePos(next));
+        h.assertTrue(first.triggerFromChain(1, null), "The pulse must light the first circle");
+        h.runAfterDelay(20, () -> h.assertTrue(first.isBurning() && !second.isBurning(), "A pulse with one hop must stop at the first circle"));
+        h.runAfterDelay(60, () -> h.assertTrue(!first.isBurning() && first.triggerFromChain(2, null), "The first circle must light again"));
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(first.isBurning() && second.isBurning(), "A pulse with two hops must reach the second circle");
+            h.succeed();
+        });
+    }
 }
