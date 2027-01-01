@@ -108,8 +108,7 @@ public class ArrayKeystoneBlockEntity extends LinkedArrayBlockEntity {
     private int fireAge = 0;
 
     private boolean clientFiring;
-    private double clientLast = -1;
-    private float clientCharge = 0f;
+    @Nullable private Display clientDisplay;
 
     public ArrayKeystoneBlockEntity(BlockPos pos, BlockState state) {
         super(RABlockEntities.ARRAY_KEYSTONE.get(), pos, state);
@@ -547,12 +546,52 @@ public class ArrayKeystoneBlockEntity extends LinkedArrayBlockEntity {
     /** Client: a held button charges this array instead of using the item in hand. */
     public boolean clientReady() { return !corners.isEmpty() && spellId != null; }
 
-    /** Client: the charge as shown, carried on frame by frame between the server's half-second updates. */
-    public float clientCharge(double time) {
-        double passed = clientLast < 0 ? 0 : Math.min(20, Math.max(0, time - clientLast));
-        clientLast = time;
-        clientCharge += ((clientFiring ? 1f : charge) - clientCharge) * (float) (1 - Math.exp(-passed * 0.12));
-        return clientCharge;
+    /** Client: what the light above the Keystone shows, carried on frame by frame between the server's half-second updates. */
+    public Display clientDisplay(double time) {
+        if (clientDisplay == null) clientDisplay = new Display(time, clientFiring);
+        clientDisplay.advance(time, charge, clientFiring);
+        return clientDisplay;
+    }
+
+    /** Client-side motion of the rings. All of it follows the charge and the firing state; nothing here feeds back. */
+    public static final class Display {
+        private static final float OPEN_TICKS = 50, CLOSE_TICKS = 22;
+        private static final double FLASH_RISE = 3, FLASH_FADE = 18;
+        private double last, spin, fired = -1;
+        private float charge, open;
+        private boolean firing;
+
+        private Display(double time, boolean firing) {
+            last = spin = time;
+            this.firing = firing;   // an array that was already firing when it came into view does not flash
+        }
+
+        private void advance(double time, float target, boolean nowFiring) {
+            double passed = Math.min(20, Math.max(0, time - last));
+            last = time;
+            if (nowFiring && !firing) fired = time;
+            firing = nowFiring;
+            charge += ((firing ? 1f : target) - charge) * (float) (1 - Math.exp(-passed * 0.12));
+            boolean up = firing || target > 0;
+            open = Math.clamp(open + (float) passed / (up ? OPEN_TICKS : -CLOSE_TICKS), 0f, 1f);
+            spin += passed * (1 + 2.2 * charge);
+        }
+
+        /** How far the charge has come, 0 to 1. */
+        public float charge() { return charge; }
+
+        /** How far the rings have risen, 0 to 1. */
+        public float open() { return open; }
+
+        /** Ticks that run faster while the array charges. */
+        public double spin() { return spin; }
+
+        /** The burst as the spell goes off, 0 to 1. */
+        public float flash() {
+            double age = last - fired;
+            if (fired < 0 || age < 0 || age > FLASH_RISE + FLASH_FADE) return 0f;
+            return (float) (age < FLASH_RISE ? age / FLASH_RISE : 1 - (age - FLASH_RISE) / FLASH_FADE);
+        }
     }
 
     @Override
